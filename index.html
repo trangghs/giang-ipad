@@ -2357,7 +2357,7 @@ return qrcode;
    Dữ liệu lưu trong trình duyệt (IndexedDB) trên máy quầy.
    Đơn vị tiền trong app: nghìn đồng (k).
    ========================================================= */
-const APP_VERSION = '2.12.9 (20/11/2026)';
+const APP_VERSION = '2.12.10 (22/11/2026)';
 // ---- iPad nhân viên: cùng file này, mở qua https (GitHub Pages) là chế độ iPad
 const IPAD = /^https?:$/.test(location.protocol);
 const FB_CFG = {apiKey: 'AIzaSyB-oRtfQQ4u0BmoRCxgjgIIfdAjh5fm2r8', authDomain: 'giang-hair.firebaseapp.com', projectId: 'giang-hair',
@@ -2666,6 +2666,20 @@ const activeStaff = () => S.settings.nhanvien.filter(n => n.active);
 /* =========================================================
    THANH TOÁN
    ========================================================= */
+// 2.12.10: lỗi trong app hiện ô đỏ góc dưới trái (để chụp màn hình gửi Claude) + lưu localStorage 'giang-loi'
+function baoLoi(er, noi) {
+  try { const msg = (er && (er.message || er.reason && er.reason.message)) || String(er), st = String((er && er.stack) || (er && er.reason && er.reason.stack) || '').split('\n').slice(0, 4).join(' ‹ ');
+    const rec = {luc: new Date().toLocaleString('vi-VN'), noi: noi || '', msg, st, ver: APP_VERSION};
+    try { const a = JSON.parse(localStorage.getItem('giang-loi') || '[]'); a.unshift(rec); localStorage.setItem('giang-loi', JSON.stringify(a.slice(0, 20))); } catch (e2) {}
+    console.error('[GIANG lỗi]', noi, er);
+    let b = document.getElementById('o-loi'); if (!b) { b = document.createElement('div'); b.id = 'o-loi';
+      b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;max-width:min(760px,calc(100vw - 16px));max-height:40vh;overflow:auto;background:#b3261e;color:#fff;font:12px/1.45 ui-monospace,Consolas,monospace;padding:8px 30px 8px 10px;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.35);white-space:pre-wrap;word-break:break-word';
+      b.addEventListener('click', ev => { if (ev.target.dataset.dong != null) b.remove(); }); document.body.appendChild(b); }
+    b.innerHTML = `<button data-dong style="position:absolute;top:4px;right:6px;background:none;border:0;color:#fff;font-size:16px;cursor:pointer">×</button><b>⚠ Lỗi app ${esc(APP_VERSION)} · ${esc(rec.luc)}</b>\n${esc(noi ? noi + ': ' : '')}${esc(msg)}\n<span style="opacity:.85">${esc(st)}</span>`;
+  } catch (e3) {}
+}
+window.addEventListener('error', ev => baoLoi(ev.error || ev.message, 'Lỗi chạy (' + (ev.filename || '').split('/').pop() + ':' + ev.lineno + ')'));
+window.addEventListener('unhandledrejection', ev => baoLoi(ev.reason, 'Lỗi xử lý ngầm'));
 let HD = blankHD();
 function blankHD() { return {quay: null, bonus: {}, phone: '', ten: '', danhxung: 'chị', lines: [], choId: '', giamThem: 0, giamPctHD: 0, maThe: '', ngaysinh: '', stkDung: [], stkMoi: '', stkMoiDungLuon: false, lydo: '', ghichu: '', tt: 'tienmat', quetKhach: null}; }
 const saveDraft = () => { try { localStorage.setItem('giang-draft', JSON.stringify(HD)); } catch (e) {} capNhatChoDangMo(); };
@@ -2699,8 +2713,12 @@ async function moCho(id) {
   if (HD.choId === id) return;
   if (hdCoNoiDung(HD)) await datCho(true); // đơn đang nhập dở tự cất vào chờ
   HD = Object.assign(blankHD(), JSON.parse(JSON.stringify(e.hd)), {choId: id});
+  if (!Array.isArray(HD.lines)) HD.lines = [];
   try { localStorage.setItem('giang-draft', JSON.stringify(HD)); } catch (er) {}
-  apLaiKm(); fillHDForm(); renderDonCho(); window.scrollTo(0, 0);
+  // 2.12.10: từng bước chạy riêng – 1 bước lỗi không làm treo cả việc mở đơn
+  for (const [ten, f] of [['apLaiKm', apLaiKm], ['fillHDForm', fillHDForm], ['renderLines', renderLines], ['updateTotal', () => typeof updateTotal === 'function' && updateTotal()], ['renderDonCho', renderDonCho]]) {
+    try { f(); } catch (er) { baoLoi(er, 'Mở đơn chờ › ' + ten); } }
+  window.scrollTo(0, 0);
   toast(`Đang mở đơn của ${HD.ten || 'khách chưa tên'}`);
 }
 async function xoaCho(id) {
