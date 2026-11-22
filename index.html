@@ -2357,7 +2357,7 @@ return qrcode;
    Dữ liệu lưu trong trình duyệt (IndexedDB) trên máy quầy.
    Đơn vị tiền trong app: nghìn đồng (k).
    ========================================================= */
-const APP_VERSION = '2.12.11 (22/11/2026)';
+const APP_VERSION = '2.12.12 (22/11/2026)';
 // ---- iPad nhân viên: cùng file này, mở qua https (GitHub Pages) là chế độ iPad
 const IPAD = /^https?:$/.test(location.protocol);
 const FB_CFG = {apiKey: 'AIzaSyB-oRtfQQ4u0BmoRCxgjgIIfdAjh5fm2r8', authDomain: 'giang-hair.firebaseapp.com', projectId: 'giang-hair',
@@ -2551,9 +2551,10 @@ const DB = {
   },
   run(store, mode, fn) {
     return new Promise((res, rej) => {
-      const t = DB.db.transaction(store, mode);
+      const t = DB.db.transaction(store, mode), bd = Date.now();
+      const canh = setTimeout(() => { NK.dbCham++; nkGhi('db-cham', {store, mode, giay: 5, ghiChu: 'giao dịch dữ liệu chưa xong sau 5 giây'}); }, 5000);
       const out = fn(t.objectStore(store));
-      t.oncomplete = () => res(out && out.result);
+      t.oncomplete = () => { clearTimeout(canh); if (Date.now() - bd > 5000) nkGhi('db-xong-cham', {store, mode, giay: Math.round((Date.now() - bd) / 1000)}); res(out && out.result); };
       t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
     });
   },
@@ -2666,12 +2667,52 @@ const activeStaff = () => S.settings.nhanvien.filter(n => n.active);
 /* =========================================================
    THANH TOÁN
    ========================================================= */
+/* ===== 2.12.12: HỆ THỐNG TỰ NHẬN RA LỖI =====
+   App tự ghi ra GiangQuay\nhat-ky-app (qua chương trình nền chấm công dong_bo.py bản 7, cổng 47370):
+   - loi-YYYY-MM.jsonl: lỗi JS, nút phải chạy dự phòng, app đứng (khựng) > 3 giây, ghi dữ liệu chậm > 5 giây, tự kiểm lúc mở app
+   - suc-khoe.json: ảnh chụp tình trạng app mỗi 2 phút (phiên bản, bước khởi động, nút đã gắn chưa, đơn chờ, 15 cú bấm gần nhất…)
+   Không ghi tên/SĐT khách (chương trình nền còn che số điện thoại lần nữa). */
+const NK = {hang: [], bam: [], dungMax: 0, dbCham: 0, initBuoc: 'nap', batDau: Date.now()};
+const nkMoTa = t => { if (!t || !t.tagName) return String(t); const txt = (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') ? '' : String(t.textContent || '').trim().replace(/\s+/g, ' ').replace(/\d{6,}/g, '…').slice(0, 30);
+  return t.tagName.toLowerCase() + (t.id ? '#' + t.id : '') + (typeof t.className === 'string' && t.className ? '.' + t.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (txt ? ' [' + txt + ']' : ''); };
+function nkGhi(loai, o) {
+  const rec = Object.assign({luc: new Date().toISOString(), loai, ver: typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?', tab: (document.querySelector('#nav button.on') || {}).dataset?.tab || '', bam: NK.bam.slice(-8)}, o || {});
+  NK.hang.push(rec); if (NK.hang.length > 300) NK.hang.splice(0, NK.hang.length - 300);
+  clearTimeout(NK._t); NK._t = setTimeout(nkGui, 1500);
+}
+async function nkGui() {
+  if (!NK.hang.length || location.protocol !== 'file:') return;
+  let cho = []; try { cho = JSON.parse(localStorage.getItem('giang-nk-cho') || '[]'); } catch (e) {}
+  const ds = cho.concat(NK.hang.splice(0));
+  try { const r = await fetch('http://127.0.0.1:47370/nhat-ky', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Giang': '1'}, body: JSON.stringify({ds})});
+    const j = await r.json(); if (!j.ok) throw new Error(j.loi || 'loi'); localStorage.removeItem('giang-nk-cho'); }
+  catch (e) { try { localStorage.setItem('giang-nk-cho', JSON.stringify(ds.slice(-300))); } catch (e2) {} } // chương trình nền chưa chạy bản 7 → giữ lại, gửi sau
+}
+document.addEventListener('click', e => { NK.bam.push(new Date().toLocaleTimeString('vi-VN') + ' ' + nkMoTa(e.target)); if (NK.bam.length > 30) NK.bam.shift(); }, true);
+// app đứng: nhịp 1 giây, lệch > 3 giây = trình duyệt bị khựng
+(() => { let truoc = Date.now(); setInterval(() => { const bay = Date.now(), tre = bay - truoc - 1000; truoc = bay;
+  if (tre > 3000 && !document.hidden) nkGhi('app-dung', {giay: Math.round(tre / 100) / 10}); if (tre > NK.dungMax && !document.hidden) NK.dungMax = tre; }, 1000); })();
+function nkTuKiem() { // nút quan trọng đã gắn xử lý chưa
+  const g = id => { const el = document.getElementById(id); return el ? (typeof el.onclick === 'function' ? 'ok' : 'CHUA-GAN') : 'KHONG-CO'; };
+  return {initBuoc: NK.initBuoc, donCho: window._ganDonCho ? 'ok' : 'CHUA-GAN', btnPay: g('btn-pay'), btnPayNoPrint: g('btn-pay-noprint'), btnCho: g('btn-cho'), btnClear: g('btn-clear'), btnCapNhat: g('btn-capnhat')};
+}
+async function nkSucKhoe(lyDo) {
+  if (location.protocol !== 'file:') return;
+  let loi = [], dp = []; try { loi = JSON.parse(localStorage.getItem('giang-loi') || '[]').slice(0, 5); dp = JSON.parse(localStorage.getItem('giang-duphong') || '[]').slice(0, 5); } catch (e) {}
+  const h = typeof HD !== 'undefined' ? HD : {};
+  const o = {lyDo, ver: APP_VERSION, luc: new Date().toISOString(), moTuLuc: new Date(NK.batDau).toISOString(), tuKiem: nkTuKiem(), tab: (document.querySelector('#nav button.on') || {}).dataset?.tab || '',
+    donCho: (S.donCho || []).length, hd: {soDong: (h.lines || []).length, coChoId: !!h.choId, dangSua: !!h.suaId, tong: (() => { try { return hdTong(); } catch (e) { return 'loi: ' + e.message; } })()},
+    dungLauNhatMs: NK.dungMax, dbChamLan: NK.dbCham, loiGanDay: loi, duPhongGanDay: dp, bamGanDay: NK.bam.slice(-15), chuaGui: NK.hang.length,
+    cloud: typeof Cloud !== 'undefined' && Cloud.db ? 'co' : 'khong', oDo: !!document.getElementById('o-loi')};
+  try { await fetch('http://127.0.0.1:47370/suc-khoe', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Giang': '1'}, body: JSON.stringify(o)}); } catch (e) {}
+  nkGui();
+}
 // 2.12.10: lỗi trong app hiện ô đỏ góc dưới trái (để chụp màn hình gửi Claude) + lưu localStorage 'giang-loi'
-function baoLoi(er, noi) {
+function baoLoi(er, noi, imLang) {
   try { const msg = (er && (er.message || er.reason && er.reason.message)) || String(er), st = String((er && er.stack) || (er && er.reason && er.reason.stack) || '').split('\n').slice(0, 4).join(' ‹ ');
     const rec = {luc: new Date().toLocaleString('vi-VN'), noi: noi || '', msg, st, ver: APP_VERSION};
     try { const a = JSON.parse(localStorage.getItem('giang-loi') || '[]'); a.unshift(rec); localStorage.setItem('giang-loi', JSON.stringify(a.slice(0, 20))); } catch (e2) {}
-    console.error('[GIANG lỗi]', noi, er);
+    console.error('[GIANG lỗi]', noi, er); nkGhi('loi', {noi: rec.noi, msg, st}); if (imLang) return;
     let b = document.getElementById('o-loi'); if (!b) { b = document.createElement('div'); b.id = 'o-loi';
       b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;max-width:min(760px,calc(100vw - 16px));max-height:40vh;overflow:auto;background:#b3261e;color:#fff;font:12px/1.45 ui-monospace,Consolas,monospace;padding:8px 30px 8px 10px;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.35);white-space:pre-wrap;word-break:break-word';
       b.addEventListener('click', ev => { if (ev.target.dataset.dong != null) b.remove(); }); document.body.appendChild(b); }
@@ -2679,9 +2720,10 @@ function baoLoi(er, noi) {
   } catch (e3) {}
 }
 window.addEventListener('error', ev => baoLoi(ev.error || ev.message, 'Lỗi chạy (' + (ev.filename || '').split('/').pop() + ':' + ev.lineno + ')'));
-window.addEventListener('unhandledrejection', ev => baoLoi(ev.reason, 'Lỗi xử lý ngầm'));
+window.addEventListener('unhandledrejection', ev => { const r = ev.reason, m = String((r && (r.message || r.code)) || r || '');
+  baoLoi(r, 'Lỗi xử lý ngầm', /fetch|network|mạng|unavailable|offline|timeout|aborted|permission/i.test(m) || !!(r && r.code)); }); // lỗi mạng: chỉ ghi nhật ký, không hiện ô đỏ
 // 2.12.11: đường dự phòng cho nút đơn chờ / thanh toán – máy quầy 22/11 bấm "Tiếp tục thanh toán" không gọi được moCho
-function ghiDuPhong(nut) { const t = new Date().toLocaleString('vi-VN'); console.warn('[GIANG] nút chạy đường dự phòng:', nut);
+function ghiDuPhong(nut) { const t = new Date().toLocaleString('vi-VN'); console.warn('[GIANG] nút chạy đường dự phòng:', nut); nkGhi('nut-duphong', {nut});
   try { const a = JSON.parse(localStorage.getItem('giang-duphong') || '[]'); a.unshift(t + ' ' + nut); localStorage.setItem('giang-duphong', JSON.stringify(a.slice(0, 30))); } catch (e) {} }
 document.addEventListener('click', e => {
   if (e._xuLy || !e.target || !e.target.closest) return; const t = e.target;
@@ -4256,6 +4298,7 @@ function bindEvents() {
     if (HD.choId) { await xoaCho(HD.choId); return; }
     if (!HD.lines.length && !HD.phone || await confirmBox('Xoá hoá đơn đang nhập?', 'Xoá')) { HD = blankHD(); saveDraft(); fillHDForm(); } };
   $('#btn-cho').onclick = e => { e._xuLy = true; datCho(false); };
+  window._ganDonCho = true;
   $('#don-cho').addEventListener('click', e => { e._xuLy = true;
     if (e.target.closest('[data-cho-xoa]')) return xoaCho(e.target.closest('[data-cho-xoa]').dataset.choXoa);
     if (e.target.closest('[data-cho-dat]')) return datCho(false);
@@ -4531,10 +4574,11 @@ async function init() {
   try { S.backupDir = await DB.get('kv', 'backupDir') || null; } catch (e) { S.backupDir = null; }
   if (S.backupDir) { try { const p = await S.backupDir.queryPermission({mode: 'readwrite'}); if (p !== 'granted') S._needPerm = true; } catch (e) { S._needPerm = true; } }
   autoBackup(); setInterval(autoBackup, 30 * 60000);
-  await sweepReminders();
-  loadDraft();
-  bindEvents();
+  NK.initBuoc = 'nhac-hap'; await sweepReminders();
+  NK.initBuoc = 'nap-nhap'; loadDraft();
+  NK.initBuoc = 'gan-nut'; bindEvents(); NK.initBuoc = 've-man-hinh';
   tuChonKmTheoThang(true); renderKmChon(); renderPicker(); fillHDForm(); renderBanners(); renderDonCho(); refreshNhacBadge(); tick(); setInterval(tick, 20000);
+  NK.initBuoc = 'da-ve';
   if (IPAD) { ipadBatDau(); return; }
   if (dueList().length) toast(`Hôm nay có ${dueList().length} khách cần nhắc hấp`);
   await apDungLenh();
@@ -4547,6 +4591,9 @@ async function init() {
   ['mousemove', 'keydown', 'mousedown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { _hoatDong = Date.now(); }, {passive: true}));
   setInterval(() => { const on = ($$('#nav button.on')[0] || {}).dataset?.tab;
     if (KHOA_TAB[on] && Date.now() - _hoatDong > 180000) { moKhoa[on] = false; showTab('thanhtoan'); toast('Đã tự khoá sau 3 phút không dùng'); } }, 15000);
+  NK.initBuoc = 'xong';
+  { const k = nkTuKiem(); if (Object.values(k).some(v => v !== 'ok' && v !== 'xong')) nkGhi('tu-kiem-loi', k); else nkGhi('mo-app', k); }
+  setTimeout(() => nkSucKhoe('mo-app'), 4000); setInterval(() => nkSucKhoe('dinh-ky'), 120000);
 }
 
 /* =========================================================
@@ -5970,6 +6017,7 @@ document.addEventListener('click', e => {
 gcXuLy(); new MutationObserver(gcXuLy).observe(document.body, {childList: true, subtree: true});
 
 init();
+setTimeout(() => { if (NK.initBuoc !== 'xong' && !IPAD) { nkGhi('khoi-dong-dung', {buoc: NK.initBuoc}); nkSucKhoe('khoi-dong-dung'); } }, 20000);
 </script>
 </body>
 </html>
