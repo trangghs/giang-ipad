@@ -2357,7 +2357,7 @@ return qrcode;
    Dữ liệu lưu trong trình duyệt (IndexedDB) trên máy quầy.
    Đơn vị tiền trong app: nghìn đồng (k).
    ========================================================= */
-const APP_VERSION = '2.12.12 (22/11/2026)';
+const APP_VERSION = '2.12.13 (23/11/2026)';
 // ---- iPad nhân viên: cùng file này, mở qua https (GitHub Pages) là chế độ iPad
 const IPAD = /^https?:$/.test(location.protocol);
 const FB_CFG = {apiKey: 'AIzaSyB-oRtfQQ4u0BmoRCxgjgIIfdAjh5fm2r8', authDomain: 'giang-hair.firebaseapp.com', projectId: 'giang-hair',
@@ -2732,6 +2732,11 @@ document.addEventListener('click', e => {
     if (t.closest('[data-cho-dat]')) return datCho(false);
     if (t.closest('.cho-pop') && !t.closest('[data-cho-mo]')) return;
     const m = t.closest('[data-cho-mo],[data-cho]'); if (m) moCho(m.dataset.choMo || m.dataset.cho); return; }
+  if (t.closest('#nav')) { const nb = t.closest('[data-tab]'); if (nb) { ghiDuPhong('nav'); showTab(nb.dataset.tab); } return; }
+  if (t.closest('#dv-picker')) { const k = t.closest('[data-tick]'); if (!k) return; ghiDuPhong('bang-gia');
+    const id = k.dataset.tick, v = +k.dataset.v;
+    if (!t.closest('[data-them]') && k.classList.contains('on')) { const x = HD.lines.map((l, i) => [l, i]).filter(([l]) => l.dvId === id && lineV(l) === v).pop(); if (x) { HD.lines.splice(x[1], 1); renderLines(); saveDraft(); } }
+    else addLine(id, v); return; }
   const b = t.closest('#btn-pay,#btn-pay-noprint,#btn-cho'); if (!b || b.disabled) return; ghiDuPhong(b.id);
   if (b.id === 'btn-pay') thanhToan(true); else if (b.id === 'btn-pay-noprint') thanhToan(false); else datCho(false);
 });
@@ -3705,7 +3710,7 @@ async function snapshot() {
 async function backupToDir(interactive) {
   if (!S.backupDir) return false;
   try {
-    let p = await S.backupDir.queryPermission({mode: 'readwrite'});
+    let p = await quyenThuMuc(S.backupDir);
     if (p !== 'granted' && interactive) p = await S.backupDir.requestPermission({mode: 'readwrite'});
     if (p !== 'granted') return false;
     const data = JSON.stringify(await snapshot());
@@ -3729,6 +3734,8 @@ async function backupToHelper() { // chương trình nền sao-luu\sao_luu.py gh
     return true;
   } catch (e) { S.slHelper = ''; return false; }
 }
+function choToiDa(pr, ms, macDinh) { return Promise.race([pr, new Promise(r => setTimeout(() => r(macDinh), ms))]); } // 2.12.13
+async function quyenThuMuc(h) { const p = await choToiDa(h.queryPermission({mode: 'readwrite'}), 3000, 'het-gio'); if (p === 'het-gio') nkGhi('quyen-thu-muc-treo', {ghiChu: 'Edge không trả lời hỏi quyền thư mục sao lưu sau 3 giây'}); return p; }
 let _bkT; function autoBackup() { clearTimeout(_bkT); _bkT = setTimeout(async () => { const a = await backupToHelper(); const b = await backupToDir(false); if (!a && !b) renderBanners(); }, 800); }
 async function downloadBackup() {
   if (!await xinPin('Tải file sao lưu (có toàn bộ dữ liệu khách)')) return;
@@ -4175,7 +4182,7 @@ function showTab(name) {
    SỰ KIỆN
    ========================================================= */
 function bindEvents() {
-  $('#nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
+  $('#nav').onclick = e => { e._xuLy = true; const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
   document.addEventListener('click', async e => {
     const go = e.target.closest('[data-go]'); if (go) { if (go.dataset.cdloc) chonCdLoc(go.dataset.cdloc); showTab(go.dataset.go); }
     if (e.target.closest('[data-welcome-off]')) { localStorage.setItem('giang-welcome-off', '1'); renderBanners(); }
@@ -4260,7 +4267,7 @@ function bindEvents() {
     const k = kmHienTai(); toast(k ? `Đang áp: ${k.ten}` : 'Đã tắt khuyến mãi');
   });
   $('#hd-tt').onclick = e => { const b = e.target.closest('[data-tt]'); if (b) { HD.tt = b.dataset.tt; updateTotal(); saveDraft(); } };
-  $('#dv-picker').onclick = e => {
+  $('#dv-picker').onclick = e => { e._xuLy = true;
     const k = e.target.closest('[data-dtk]'); if (k) { const sec = document.getElementById('dtk-' + k.dataset.dtk); if (sec) sec.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
     const b = e.target.closest('[data-tick]'); if (!b) return;
     const id = b.dataset.tick, v = +b.dataset.v;
@@ -4500,9 +4507,9 @@ async function caiDatAction(a, btn) {
    KHỞI ĐỘNG
    ========================================================= */
 async function init() {
-  try { await DB.open(); } catch (e) { document.body.innerHTML = '<p style="padding:30px;font-size:18px">Trình duyệt không mở được kho dữ liệu. Hãy mở app bằng file "Mo app Giang.bat".</p>'; return; }
+  NK.initBuoc = 'mo-kho'; try { await choToiDa(DB.open(), 15000, null); if (!DB.db) throw new Error('Mở kho dữ liệu quá 15 giây'); } catch (e) { document.body.innerHTML = '<p style="padding:30px;font-size:18px">Trình duyệt không mở được kho dữ liệu. Hãy mở app bằng file "Mo app Giang.bat".</p>'; return; }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-  S.settings = await DB.get('kv', 'settings');
+  NK.initBuoc = 'doc-du-lieu'; S.settings = await DB.get('kv', 'settings');
   if (!S.settings) { S.settings = defaultSettings(); await saveSettings(); }
   else { const def = defaultSettings(); for (const k of Object.keys(def)) if (S.settings[k] == null) S.settings[k] = def[k];
          for (const k of Object.keys(def)) if (typeof def[k] === 'object' && !Array.isArray(def[k])) S.settings[k] = Object.assign({}, def[k], S.settings[k]); }
@@ -4513,7 +4520,7 @@ async function init() {
   S.donCho = await DB.get('kv', 'donCho') || [];
   S.thang = await DB.get('kv', 'thang') || {};
   S.sheetCu = await DB.get('kv', 'sheetCu') || []; indexSheetCu();
-  if (!S.settings.mig11) { // nâng cấp từ bản 1.0
+  NK.initBuoc = 'nang-cap'; if (!S.settings.mig11) { // nâng cấp từ bản 1.0
     const def = defaultSettings();
     if (!S.settings.inbill.stk) S.settings.inbill = def.inbill;
     S.settings.nhac = def.nhac;
@@ -4570,24 +4577,25 @@ async function init() {
     const goi = S.settings.dichvu.findIndex(d => d.loai === 'goi'), moi = dvGoc().filter(d => /^Thêm dầu cặp|^Massage cổ vai/.test(d.ten) && !S.settings.dichvu.some(x => x.ten === d.ten));
     S.settings.dichvu.splice(goi >= 0 ? goi + 1 : S.settings.dichvu.length, 0, ...moi); S.settings.mig2118 = true; }
   S.settings.nhanvien.forEach(n => { if (n.tinhLuong === undefined) n.tinhLuong = true; if (n.luongThang === undefined) n.luongThang = 0; if (n.chiaGoiHC === undefined) n.chiaGoiHC = false; });
-  await saveSettings();
-  try { S.backupDir = await DB.get('kv', 'backupDir') || null; } catch (e) { S.backupDir = null; }
-  if (S.backupDir) { try { const p = await S.backupDir.queryPermission({mode: 'readwrite'}); if (p !== 'granted') S._needPerm = true; } catch (e) { S._needPerm = true; } }
+  NK.initBuoc = 'luu-cai-dat'; await saveSettings();
+  NK.initBuoc = 'thu-muc-sao-luu'; try { S.backupDir = await DB.get('kv', 'backupDir') || null; } catch (e) { S.backupDir = null; }
+  if (S.backupDir) { NK.initBuoc = 'quyen-sao-luu'; try { const p = await quyenThuMuc(S.backupDir); if (p !== 'granted') S._needPerm = true; } catch (e) { S._needPerm = true; } }
   autoBackup(); setInterval(autoBackup, 30 * 60000);
-  NK.initBuoc = 'nhac-hap'; await sweepReminders();
-  NK.initBuoc = 'nap-nhap'; loadDraft();
-  NK.initBuoc = 'gan-nut'; bindEvents(); NK.initBuoc = 've-man-hinh';
-  tuChonKmTheoThang(true); renderKmChon(); renderPicker(); fillHDForm(); renderBanners(); renderDonCho(); refreshNhacBadge(); tick(); setInterval(tick, 20000);
+  // 2.12.13: mỗi bước khởi động chạy riêng – 1 bước lỗi không chặn các bước sau (22–23/11 app dừng giữa chừng: mất đồng hồ, không nhận đơn iPad)
+  const buoc = async (ten, f) => { NK.initBuoc = ten; try { await f(); } catch (er) { baoLoi(er, 'Khởi động › ' + ten); } };
+  await buoc('nhac-hap', () => Promise.race([sweepReminders(), new Promise(r => setTimeout(r, 8000))]));
+  await buoc('nap-nhap', loadDraft);
+  await buoc('gan-nut', bindEvents);
+  for (const [ten, f] of [['km-thang', () => tuChonKmTheoThang(true)], ['km-chon', renderKmChon], ['bang-gia', renderPicker], ['hoa-don', fillHDForm], ['thong-bao', renderBanners], ['don-cho', renderDonCho], ['nhac-hap-so', refreshNhacBadge], ['dong-ho', tick]]) await buoc(ten, f);
+  setInterval(() => { try { tick(); } catch (er) { baoLoi(er, 'Đồng hồ', true); } }, 20000);
   NK.initBuoc = 'da-ve';
-  if (IPAD) { ipadBatDau(); return; }
-  if (dueList().length) toast(`Hôm nay có ${dueList().length} khách cần nhắc hấp`);
-  await apDungLenh();
-  $('#btn-capnhat').onclick = bamCapNhat;
-  kiemTraCapNhat(false); setInterval(() => kiemTraCapNhat(false), 60000);
-  window.addEventListener('focus', () => kiemTraCapNhat(false));
-  $('#hd-q').focus();
-  quayCloudBatDau();
-  botBatDau();
+  if (IPAD) { await buoc('ipad', ipadBatDau); return; }
+  await buoc('nhac-hap-bao', () => { if (dueList().length) toast(`Hôm nay có ${dueList().length} khách cần nhắc hấp`); });
+  await buoc('lenh-cap-nhat', () => Promise.race([apDungLenh(), new Promise(r => setTimeout(r, 8000))]));
+  await buoc('nut-cap-nhat', () => { $('#btn-capnhat').onclick = bamCapNhat; kiemTraCapNhat(false); setInterval(() => kiemTraCapNhat(false), 60000); window.addEventListener('focus', () => kiemTraCapNhat(false)); });
+  try { $('#hd-q').focus(); } catch (er) {}
+  await buoc('cloud-ipad', quayCloudBatDau);
+  await buoc('bot', botBatDau);
   ['mousemove', 'keydown', 'mousedown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { _hoatDong = Date.now(); }, {passive: true}));
   setInterval(() => { const on = ($$('#nav button.on')[0] || {}).dataset?.tab;
     if (KHOA_TAB[on] && Date.now() - _hoatDong > 180000) { moKhoa[on] = false; showTab('thanhtoan'); toast('Đã tự khoá sau 3 phút không dùng'); } }, 15000);
