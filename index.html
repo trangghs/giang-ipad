@@ -397,6 +397,7 @@ button.more.on,button.more:hover{color:var(--brand);background:var(--brand-soft)
 .sodu-tt.bad{background:#fdf0ec;color:#8a3a1e}
 .sodu-cho{display:flex;gap:16px;align-items:center}.sodu-cho .qr-link svg{width:150px;height:150px;display:block}
 .ka-qr svg{width:220px;height:220px;display:block;margin:6px auto}
+.the-qr{flex:none;width:160px}.the-qr svg{width:160px;height:160px;display:block}
 .ka-link{width:100%;font-size:12px}
 .ka-gd{width:100%;font-size:13px}.ka-gd td{padding:3px 4px;border-bottom:1px solid #eee}.ka-gd .r{text-align:right}
 .ka-gd .am{color:#a3401f}.ka-gd .duong{color:#2b7a32}
@@ -506,6 +507,41 @@ body.pc.nhom-don #nav{display:none}
 @keyframes lac{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .line select.lac{animation:lac .25s 3}
 .hd-thieu{margin:4px 0 10px;padding:7px 10px;border-radius:8px;background:#fff1ee;border:1px solid #f0c4b8;color:#b3261e;font-size:14px;font-weight:600}
+/* 2.12.14: khung Hoá đơn bố cục mới – hướng dẫn vào nút ⓘ, rê chuột mới hiện */
+.tip{position:relative;display:inline-flex;align-items:center}
+.tip .bb{visibility:hidden;opacity:0;position:absolute;z-index:40;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:260px;background:#22201d;color:#fff;font-size:13px;font-weight:400;line-height:1.45;padding:9px 11px;border-radius:8px;transition:opacity .12s;text-align:left;white-space:normal;pointer-events:none}
+.tip .bb.r{left:auto;right:-8px;transform:none}.tip .bb.l{left:-8px;transform:none}
+.tip:hover .bb,.tip:focus-within .bb{visibility:visible;opacity:1}
+button.ib{width:22px;height:22px;min-width:22px;border-radius:50%;border:1px solid #d8d0c6;background:#fff;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:help;font:700 12px/1 Georgia,serif}
+button.ib:hover,button.ib:focus{border-color:var(--brand-2);color:var(--brand);outline:none}
+.hd-dau{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.hd-dau h3{margin:0;font-size:19px;color:var(--brand)}
+.hd-dau label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+#hd-km{max-width:230px;font-size:13px;font-weight:600;color:var(--ok);background:var(--ok-soft);border:1px solid #cfe7d7;border-radius:999px;padding:5px 10px}
+#hd-bonus{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+#hd-bonus .tick{font-size:13px;border-radius:999px;padding:4px 10px}
+.hd-gc-dau{display:flex;align-items:center;gap:6px;margin:10px 0 6px}
+.hd-gc-dau label{font-size:13px;color:var(--muted)}
+#hd-ghichu{width:100%;box-sizing:border-box;font-size:14px}
+#hd-tt.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;background:var(--bg);border-radius:10px;overflow:visible}
+#hd-tt.seg button{border:1px solid transparent;border-radius:8px;padding:9px 4px;font-weight:500;background:transparent;color:var(--ink)}
+#hd-tt.seg button.on{background:#fff;border-color:var(--brand-2);color:var(--brand);font-weight:700}
+.tong{align-items:flex-end;gap:10px;border-top:1px dashed var(--line)}
+.tong .tong-r{display:flex;align-items:baseline;gap:10px}
+button.lk-giam{border:0;background:none;padding:2px 0;color:var(--brand);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.pay-btns{display:grid;grid-template-columns:2fr 1fr}
+.cho-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.cho-row .btn-cho{margin-top:0;padding:9px;font-size:14px}
+.cho-row #btn-clear{border:0;background:none;color:var(--bad);font-size:13px;padding:9px 6px;white-space:nowrap}
+.stk{background:var(--warn-soft);color:var(--ink);border:1px solid #f0dfb3;padding:8px 10px}
+.stk b{color:var(--warn)}.stk .muted{color:var(--muted)}
+.stk .boc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stk .boc select{flex:1;min-width:150px;background:#fff;border-color:var(--line)}
+.line .sub .nhan{color:var(--muted);min-width:52px}
+.line .gia input{width:76px;font-size:17px}
+#btn-giamhd{margin-top:0}
+.tong b{font-size:30px}
+@media (max-width:900px){.tong b{font-size:26px}}
 </style>
 </head>
 <body>
@@ -566,19 +602,17 @@ body.pc.nhom-don #nav{display:none}
     </div>
     <div>
       <div class="card sticky">
-        <div class="row" style="justify-content:space-between;margin-bottom:10px">
-          <h3 style="margin:0">3. Hoá đơn</h3>
-          <select id="hd-km" title="Chương trình khuyến mãi đang áp dụng" style="max-width:260px;padding:6px 8px;font-size:14px"></select>
+        <div class="hd-dau">
+          <h3>3. Hoá đơn</h3>
+          <label>KM <select id="hd-km" title="Chương trình khuyến mãi đang áp dụng"></select></label>
         </div>
         <div id="hd-dangsua" hidden></div>
-        <div id="hd-bonus" class="row" style="gap:8px;margin:-4px 0 10px;flex-wrap:wrap"></div>
+        <div id="hd-bonus"></div>
         <div id="hd-lines"></div>
         <div id="hd-sticker"></div>
-        <div class="row" style="margin-top:8px;align-items:flex-start">
-          <label class="muted small" style="width:92px;padding-top:10px">Ghi chú</label>
-          <textarea id="hd-ghichu" class="grow" rows="2" placeholder="Màu, công thức thuốc, tình trạng tóc… (gõ &quot;- &quot; để có chấm đầu dòng, không in ra bill)"></textarea>
-          <button class="more" id="btn-giamhd" title="Giảm giá cho cả hoá đơn">Giảm thêm ⋯</button>
-        </div>
+        <div class="hd-gc-dau"><label for="hd-ghichu">Ghi chú</label>
+          <span class="tip"><button type="button" class="ib" aria-label="Hướng dẫn ghi chú">i</button><span class="bb l" role="tooltip">Màu, công thức thuốc, tình trạng tóc… Gõ "- " để có chấm đầu dòng. Ghi chú không in ra bill.</span></span></div>
+        <textarea id="hd-ghichu" rows="2" placeholder="Ghi chú cho thợ (không in)"></textarea>
         <div class="row" id="hd-giamrow" style="margin-top:6px" hidden>
           <label class="muted small" style="width:92px">Giảm cả HĐ</label>
           <input id="hd-giampct" type="number" min="0" max="100" step="1" style="width:70px;text-align:right" placeholder="0"><span class="muted">%</span>
@@ -591,7 +625,7 @@ body.pc.nhom-don #nav{display:none}
           <button data-tt="sodu" title="Trừ vào số dư thẻ thành viên online của khách">Số dư thẻ</button>
         </div>
         <div id="hd-qr"></div>
-        <div class="tong"><span class="muted">Khách trả</span><b id="hd-tong">0đ</b></div>
+        <div class="tong"><button type="button" class="lk-giam" id="btn-giamhd" title="Giảm giá cho cả hoá đơn">Giảm cả hoá đơn</button><span class="tong-r"><span class="muted">Khách trả</span><b id="hd-tong">0đ</b></span></div>
         <div id="ip-quay" style="margin:6px 0"></div>
         <div id="hd-thieu" class="hd-thieu" hidden></div>
         <button class="pri" id="btn-guiquay">📤 Gửi về quầy</button>
@@ -599,8 +633,8 @@ body.pc.nhom-don #nav{display:none}
           <button class="pri" id="btn-pay">Thanh toán &amp; in bill</button>
           <button id="btn-pay-noprint" title="Lưu hoá đơn nhưng không in">Lưu, không in</button>
         </div>
-        <button id="btn-cho" class="btn-cho" title="Khách chưa thanh toán: để đơn này vào danh sách chờ, nhập khách mới">⏸ Để chờ – khách chưa thanh toán, nhập khách mới</button>
-        <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="ghost sm danger" id="btn-clear">Xoá hoá đơn đang nhập</button></div>
+        <div class="cho-row"><span class="tip" style="flex:1"><button id="btn-cho" class="btn-cho">⏸ Để chờ</button><span class="bb l" role="tooltip">Khách chưa thanh toán: cất đơn này vào danh sách chờ ở trên cùng, nhập khách mới.</span></span>
+          <button class="ghost sm danger" id="btn-clear" title="Xoá hoá đơn đang nhập">Xoá hoá đơn</button></div>
       </div>
     </div>
   </div>
@@ -2357,7 +2391,7 @@ return qrcode;
    Dữ liệu lưu trong trình duyệt (IndexedDB) trên máy quầy.
    Đơn vị tiền trong app: nghìn đồng (k).
    ========================================================= */
-const APP_VERSION = '2.12.13 (23/11/2026)';
+const APP_VERSION = '2.12.14 (28/11/2026)';
 // ---- iPad nhân viên: cùng file này, mở qua https (GitHub Pages) là chế độ iPad
 const IPAD = /^https?:$/.test(location.protocol);
 const FB_CFG = {apiKey: 'AIzaSyB-oRtfQQ4u0BmoRCxgjgIIfdAjh5fm2r8', authDomain: 'giang-hair.firebaseapp.com', projectId: 'giang-hair',
@@ -2817,7 +2851,7 @@ function loadDraft() { try { const d = JSON.parse(localStorage.getItem('giang-dr
 function hdCustomer() { const p = normPhone(HD.phone); return p ? S.customers.get(p) : null; }
 function hapCo() { const c = hdCustomer(); return c ? num(c.hapTang) : (IPAD && HD.quetKhach ? num(HD.quetKhach.hap) : 0); }
 function hapConDung() { return hapCo() - HD.lines.filter(l => l.dungTang).length; }
-function phCo() { const c = hdCustomer(); return c ? num(c.phucHoiTang) : (IPAD && HD.quetKhach ? num(HD.quetKhach.ph) : 0); } // 2.12.1: phục hồi tặng
+function phCo() { const c = hdCustomer(); return c ? phHieuLuc(c) : (IPAD && HD.quetKhach ? num(HD.quetKhach.ph) : 0); } // 2.12.1: phục hồi tặng
 function phConDung() { return phCo() - HD.lines.filter(l => l.dungPH).length; }
 const laTang = l => !!(l.dungTang || l.dungPH);
 const hdTamTinh = () => HD.lines.reduce((s, l) => s + num(l.gia), 0);
@@ -2992,8 +3026,8 @@ function renderBonus() {
   const k = kmHienTai();
   if (!k || !k.bonus || !k.bonus.length || IPAD) { box.innerHTML = ''; return; }
   const chon = bonusDangChon(k).map(x => x.id);
-  box.innerHTML = `<span class="muted small">Giảm thêm:</span>` + k.bonus.map(x => `<label class="tick ${chon.includes(x.id) ? '' : 'off'}"><input type="checkbox" data-bonus="${x.id}" ${chon.includes(x.id) ? 'checked' : ''}> ${esc(x.ten)} −${x.pct}%</label>`).join('')
-    + `<span class="muted small">tối đa ${num(k.bonusToiDa)}%${S.settings.dichvu.some(d => d.kmNhom === 'combo' && (!d.kmId || d.kmId === k.id)) ? ' (combo tối đa ' + Math.max(...S.settings.dichvu.filter(d => d.kmNhom === 'combo').map(d => num(d.bonusToiDa))) + '%)' : ''}${k.freeCat ? ' · Free cắt khi có uốn/ép/nhuộm' : ''}</span>`;
+  box.innerHTML = `<span class="muted small">Giảm thêm</span>` + k.bonus.map(x => `<label class="tick ${chon.includes(x.id) ? '' : 'off'}"><input type="checkbox" data-bonus="${x.id}" ${chon.includes(x.id) ? 'checked' : ''}> ${esc(x.ten)} −${x.pct}%</label>`).join('')
+    + `<span class="tip"><button type="button" class="ib" aria-label="Giải thích giảm thêm">i</button><span class="bb r" role="tooltip">Tối đa ${num(k.bonusToiDa)}%${S.settings.dichvu.some(d => d.kmNhom === 'combo' && (!d.kmId || d.kmId === k.id)) ? ' (combo tối đa ' + Math.max(...S.settings.dichvu.filter(d => d.kmNhom === 'combo').map(d => num(d.bonusToiDa))) + '%)' : ''}${k.freeCat ? '. Free cắt khi có uốn / ép / nhuộm.' : '.'}</span></span>`;
 }
 
 const moRong = new Set(); // các dòng đang mở phần "Giảm thêm ⋯"
@@ -3010,12 +3044,12 @@ function renderLines() {
         <div class="gia"><input type="number" min="0" data-f="gia" value="${l.gia}" ${laTang(l) ? 'disabled' : ''}><span class="muted">k</span><button class="x" data-del title="Bỏ dịch vụ này">×</button></div>
       </div>
       <div class="sub">
-        <span class="muted">${MOT_NGUOI.includes(l.loai) ? 'Người làm' : 'Làm'}</span>
+        <span class="nhan">${MOT_NGUOI.includes(l.loai) ? 'Người làm' : 'Làm'}</span>
         <select data-f="chinh" class="${l.chinh ? '' : 'thieu'}">${l.chinh ? '' : '<option value="">– chọn người làm –</option>'}${staffOpts(l.chinh)}</select>
-        ${MOT_NGUOI.includes(l.loai) ? '' : `<span class="muted">${CO_TU_VAN.includes(l.loai) ? 'Tư vấn' : 'Phụ'}</span>
+        ${MOT_NGUOI.includes(l.loai) ? '' : `</div><div class="sub"><span class="nhan">${CO_TU_VAN.includes(l.loai) ? 'Tư vấn' : 'Phụ'}</span>
         ${activeStaff().filter(n => n.id !== l.chinh).map(n => `<span class="chip ${l.phu.includes(n.id) ? 'on' : ''}" data-phu="${n.id}">${esc(n.ten)}</span>`).join(' ')}`}
         ${(['cat', 'catnam', 'goi'].includes(l.loai) || (l.loai === 'hap' && l.dungTang)) && !/cặp|massage/i.test(l.ten) ? themNut(l) : ''}
-        <button class="more ${moRong.has(l.key) || l.giamTayPct || l.giamTayK ? 'on' : ''}" data-more title="Giảm thêm, loại tính lương">Giảm thêm ⋯</button>
+        <button class="more ${moRong.has(l.key) || l.giamTayPct || l.giamTayK ? 'on' : ''}" data-more title="Giảm thêm cho dòng này, đổi loại tính lương">Giảm ⋯</button>
       </div>
       ${(l.loai === 'hoachat' && (l.lon ?? l.tangHap)) || (l.loai === 'hap' && (l.dungTang || hapConDung() > 0)) || (l.loai === 'phuchoi' && (l.dungPH || phConDung() > 0)) ? `<div class="sub">
         ${l.loai === 'hoachat' ? `<label class="tick ${l.tangHap ? '' : 'off'}"><input type="checkbox" data-f="tangHap" ${l.tangHap ? 'checked' : ''}> Tặng ${num(S.settings.nhac.soHapTang)} buổi hấp</label>` : ''}
@@ -3078,12 +3112,13 @@ function renderSticker() {
   box.innerHTML = `<div class="stk">
     ${cho.length ? `<div><b>🎟 Sticker trên thẻ đang chờ dùng</b> <span class="muted small">(tích để trừ thẳng vào tổng bill)</span><br>
       ${cho.map(x => `<label><input type="checkbox" data-stkdung="${x.id}" ${HD.stkDung.includes(x.id) ? 'checked' : ''}> <b>${esc(stkText(x))}</b> <span class="muted small">(nhận ${dm(x.ngayNhan)})</span></label>`).join('')}</div>` : ''}
-    ${duocBoc ? `<div ${cho.length ? 'style="margin-top:8px"' : ''}><b>🎁 Bốc thăm</b> –
+    ${duocBoc ? `<div class="boc" ${cho.length ? 'style="margin-top:8px"' : ''}><b>Bốc thăm</b>
       ${HD.quay ? `<b class="quay-kq">🎡 Quay trúng ${esc(stkText(stickerById(HD.quay.id) || {kieu: 'k', giaTri: 0}))}</b> <span class="muted small">(${esc(HD.quay.nguoi || 'máy quầy')} · ${new Date(HD.quay.luc).toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'})})</span> <button class="sm ghost" data-quay-sua>Sửa (PIN)</button>`
-        : `<button class="sm pri" data-quay-mo>🎡 Cho khách quay</button> hoặc khách bốc tay được`}
-      <select data-stkmoi ${HD.quay ? 'hidden' : ''}><option value="">– chưa bốc / không trúng –</option>${loai.map(x => `<option value="${x.id}" ${HD.stkMoi === x.id ? 'selected' : ''}>${esc(stkText(x))}</option>`).join('')}</select>
+        : `<button class="sm pri" data-quay-mo>🎡 Cho khách quay</button>`}
+      <select data-stkmoi ${HD.quay ? 'hidden' : ''}><option value="">Bốc tay: chưa bốc / không trúng</option>${loai.map(x => `<option value="${x.id}" ${HD.stkMoi === x.id ? 'selected' : ''}>${esc(stkText(x))}</option>`).join('')}</select>
       ${HD.stkMoi ? `<label><input type="checkbox" data-stkluon ${HD.stkMoiDungLuon ? 'checked' : ''}> Trừ luôn vào bill này</label><span class="muted small">${HD.stkMoiDungLuon ? '' : 'Không tích: dán sticker lên thẻ, trừ ở lần sau.'}</span>` : ''}
-      ${!normPhone(HD.phone) && HD.stkMoi && !HD.stkMoiDungLuon ? '<div class="small" style="color:#ffb4a8">Cần SĐT khách để lưu sticker cho lần sau.</div>' : ''}</div>` : ''}
+      <span class="tip"><button type="button" class="ib" aria-label="Giải thích bốc thăm">i</button><span class="bb r" role="tooltip">Bấm Cho khách quay để khách quay trên màn hình. Khách bốc tay thì chọn kết quả ở ô bên cạnh. Sticker trừ thẳng vào tổng bill (sau khuyến mãi).</span></span>
+      ${!normPhone(HD.phone) && HD.stkMoi && !HD.stkMoiDungLuon ? '<div class="small" style="color:var(--bad);flex-basis:100%">Cần SĐT khách để lưu sticker cho lần sau.</div>' : ''}</div>` : ''}
   </div>`;
 }
 
@@ -3289,8 +3324,12 @@ async function thanhToan(print) {
   const chemLines = inv.lines.filter(l => l.loai === 'hoachat' && l.tangHap);
   const newRems = [], changedRems = [];
   if (phone) {
+    const khMoi = !S.customers.has(phone);
     const c = S.customers.get(phone) || {phone, ten: inv.ten, danhxung: HD.danhxung, ngaysinh: '', ghichu: '', hapTang: 0, taoLuc: date};
     c.ten = inv.ten; c.danhxung = HD.danhxung; if (HD.maThe) c.maThe = HD.maThe; if (HD.ngaysinh) c.ngaysinh = HD.ngaysinh;
+    // 2.12.14: mọi khách MỚI có tên + SĐT đều được làm thẻ (từ số 201) và trang thẻ riêng, dịch vụ gì cũng vậy
+    if (khMoi && !goc && !c.maThe && inv.ten && /^\d{4}$/.test(normPhone(phone).slice(-4)) && S.settings.khachApp?.tuTao !== false) { c.maThe = maTheMoi(); c.appCho = true; theMoiVuaCap = c; }
+    if (c.maThe) inv.maThe = c.maThe;
     c.stickers = c.stickers || [];
     if (!goc) inv.stickerDung.filter(x => x.id !== 'moi').forEach(x => { const s0 = c.stickers.find(y => y.id === x.id); if (s0) s0.dung = {ngay: date, hd: inv.id}; });
     if (inv.stickerNhan && !goc) c.stickers.push({id: uid(), loai: inv.stickerNhan.loai, ten: inv.stickerNhan.ten, kieu: inv.stickerNhan.kieu, giaTri: inv.stickerNhan.giaTri, ngayNhan: date, hdNhan: inv.id,
@@ -3300,7 +3339,7 @@ async function thanhToan(print) {
     inv.hapTangDung = inv.lines.filter(l => l.dungTang).length;
     c.hapTang = Math.max(0, (c.hapTang || 0) - inv.hapTangDung);
     inv.phTangDung = inv.lines.filter(l => l.dungPH).length;
-    if (inv.phTangDung) { c.phucHoiTang = Math.max(0, num(c.phucHoiTang) - inv.phTangDung); inv.phConLai = c.phucHoiTang; }
+    if (inv.phTangDung) { c.phucHoiTang = Math.max(0, phHieuLuc(c) - inv.phTangDung); inv.phConLai = c.phucHoiTang; }
     // khách quay lại hấp → đóng các lời nhắc đang mở
     if (inv.lines.some(l => l.loai === 'hap')) {
       S.reminders.filter(r => r.phone === phone && ['cho', 'danhan', 'khonglienlac', 'hen'].includes(r.status) && r.ngayLam <= date)
@@ -3340,7 +3379,20 @@ async function thanhToan(print) {
   if (goc) { toast(`✏️ Đã sửa ${inv.id}: ${fmtD(goc.tong)} → ${fmtD(inv.tong)}`); if (tabDangMo() === 'hoadon') renderHoaDon(); }
   else toast(`Đã lưu ${inv.id} · ${fmtD(inv.tong)}` + (!phone && chemLines.length ? ' · Khách không có SĐT nên không nhắc hấp được' : ''), !phone && chemLines.length);
   refreshNhacBadge(); renderBanners();
-  autoBackup(); dayKhachApp();
+  autoBackup();
+  if (theMoiVuaCap) { const c = theMoiVuaCap; theMoiVuaCap = null; taoAppKhach(c, true).then(ok => { dayKhachApp(); baoTheMoi(c, ok); }); } else dayKhachApp();
+}
+let theMoiVuaCap = null;
+const TRA_THE_URL = IPAD_URL + 'the.html'; // trang tra thẻ chung (khách nhập số thẻ + PIN)
+function baoTheMoi(c, ok) { // 2.12.14: thẻ mới vừa cấp → câu nói cho nhân viên + QR trang tra thẻ
+  const dx = c.danhxung || 'chị', Dx = cap(dx);
+  const d = dialog(`<h3 style="margin-top:0">Thẻ mới cho ${esc(Dx + ' ' + c.ten)}: <span style="color:var(--brand)">số ${esc(c.maThe)}</span></h3>
+    ${ok ? '' : '<p class="small" style="color:var(--warn)">Máy đang mất mạng hoặc chưa đăng nhập tài khoản chủ: số thẻ đã cấp, trang thẻ sẽ tự tạo khi có mạng.</p>'}
+    <div class="row" style="gap:14px;align-items:flex-start;flex-wrap:wrap"><div class="the-qr">${qrSvg(TRA_THE_URL)}</div>
+    <div style="flex:1;min-width:240px"><p class="small muted" style="margin:0 0 6px">Nói với khách:</p>
+      <p style="margin:0 0 8px">"${esc(Dx)} ơi, mã thẻ của ${esc(dx)} là <b>${esc(c.maThe)}</b>. Bên em có trang để ${esc(dx)} xem trong thẻ có gì (ví dụ còn mấy lần hấp). Thỉnh thoảng bên em tặng phục hồi, có hạn trong 1 tuần, ${esc(dx)} chủ động xem để qua nhận quà nhé."</p>
+      <p style="margin:0 0 8px">"${esc(Dx)} quét mã này (hoặc mã in trên bill), điền số thẻ <b>${esc(c.maThe)}</b>, mã PIN là <b>4 số cuối điện thoại</b> của ${esc(dx)}. ${esc(Dx)} lưu trang ra màn hình điện thoại, khi nào rảnh thì vào xem ạ."</p></div></div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="pri" data-close>Xong</button></div>`);
 }
 
 /* ---------- in bill ---------- */
@@ -3373,6 +3425,7 @@ function billHtml(inv) {
     ${inv.phTangDung ? `<div class="gift sm">Đã dùng ${inv.phTangDung} buổi phục hồi tặng · còn ${num(inv.phConLai)} buổi</div>` : ''}
     ${inv.stickerNhan && !inv.stickerNhan.dungLuon ? `<div class="gift"><b>🎁 Chúc mừng! Trúng sticker ${esc(stkText(inv.stickerNhan))}</b><br><span class="sm">Dán lên thẻ thành viên, trừ thẳng vào bill lần sau ạ${inv.stickerCon != null ? ` · thẻ đang có ${inv.stickerCon} sticker chờ dùng` : ''}</span></div>` : ''}
     ${qr ? `<img src="${esc(qr)}" alt=""" onerror="this.remove()"><div class="c sm">Quét mã để chuyển khoản<br>${esc(st.inbill.tenNH || '')} ${esc(st.inbill.stk)}<br>${esc(st.inbill.tentk)}</div>` : ''}
+    ${inv.maThe && inv.phone ? `<hr><div class="c sm"><b>THẺ THÀNH VIÊN SỐ ${esc(inv.maThe)}</b><br>Xem số dư, quà tặng: quét mã → nhập số thẻ<br>Mã PIN: 4 số cuối SĐT của ${esc(dx)}</div><div class="c bill-qr" style="width:30mm;margin:2px auto">${qrSvg(TRA_THE_URL)}</div>` : ''}
     <hr>
     <div class="c" style="white-space:pre-line">${esc(camon)}</div>
     <div class="c sm" style="margin-top:6px">.</div>
@@ -3542,19 +3595,19 @@ function renderKhachDetail(phone) {
       <label>Ngày sinh</label><input type="date" data-kf="ngaysinh" value="${esc(c.ngaysinh || '')}">
       <label>Ghi chú tóc</label><textarea data-kf="ghichu" rows="2" placeholder="Chất tóc, dị ứng, màu hay làm…">${esc(c.ghichu || '')}</textarea>
       <label>Buổi hấp tặng</label><div class="row"><button class="sm" data-hap="-1">−</button><b style="min-width:24px;text-align:center">${c.hapTang || 0}</b><button class="sm" data-hap="1">+</button></div>
-      <label>Phục hồi tặng</label><div class="row"><button class="sm" data-ph="-1">−</button><b style="min-width:24px;text-align:center">${num(c.phucHoiTang)}</b><button class="sm" data-ph="1">+</button> <span class="muted small">buổi (anh tặng tay)</span></div>
+      <label>Phục hồi tặng</label><div class="row"><button class="sm" data-ph="-1">−</button><b style="min-width:24px;text-align:center">${phHieuLuc(c)}</b><button class="sm" data-ph="1">+</button>${phHieuLuc(c) && c.phHet ? ` <span class="tag warn">hạn đến ${dmy(c.phHet)}</span>` : ''} <span class="muted small">buổi (anh tặng tay)</span></div>
     </div>
     <div class="row" style="margin-top:12px"><button class="pri" data-kh-save>Lưu thông tin</button><button data-kh-new>Tạo hoá đơn cho khách này</button></div>
   </div>
-  ${kaTheKhach(c)}
-  <div class="card"><h3>Sticker trên thẻ</h3>
+  ${kaTheKhach(c).replace(/<\/div>\s*$/, '')}
+  <div style="border-top:1px dashed var(--line);margin-top:12px;padding-top:10px"><b>Sticker trên thẻ</b> <span class="muted small">(khách xem được trên trang thẻ)</span>
     ${(c.stickers || []).length ? (c.stickers || []).slice().reverse().map(x => `<div class="mini row" style="justify-content:space-between">
       <span><b>${esc(stkText(x))}</b> <span class="muted small">nhận ${dmy(x.ngayNhan)}${x.hdNhan ? ' · ' + esc(x.hdNhan) : ''}</span>
         ${x.dung ? `<span class="tag">Đã dùng ${dmy(x.dung.ngay)}${x.dung.hd ? ' · ' + esc(x.dung.hd) : ''}</span>` : '<span class="tag ok">Chờ dùng</span>'}</span>
       <span>${x.dung && !x.dung.hd ? `<button class="sm ghost" data-stk-bodung="${x.id}">Bỏ đánh dấu</button>` : ''}${!x.dung ? `<button class="sm ghost" data-stk-dadung="${x.id}">Đánh dấu đã dùng</button>` : ''}${!x.hdNhan ? ` <button class="x" data-stk-xoa="${x.id}" title="Xoá">×</button>` : ''}</span></div>`).join('') : '<div class="muted small">Chưa có sticker</div>'}
     <div class="row" style="margin-top:10px"><span class="small muted">Thêm sticker khách đang có trên thẻ (từ trước khi dùng app):</span>
       <select id="kh-stk-loai">${(S.settings.sticker || []).map(x => `<option value="${x.id}">${esc(stkText(x))}</option>`).join('')}</select><button class="sm" data-stk-them>+ Thêm</button></div>
-  </div>
+  </div></div>
   <div class="card"><h3>Lịch sử (${st.n} lần · ${fmtK(st.tong)})</h3>
     ${st.list.map(i => `<div class="hist"><div><b>${dmy(i.date)}</b> <span class="muted small">${i.time} · ${i.id} · ${TT[i.tt]}</span> <b style="float:right">${fmtK(i.tong)}</b></div>
       <div class="small">${i.lines.map(l => `${esc(l.ten)}${l.hang ? ' ' + esc(l.hang) : ''} <span class="muted">(${esc(thoText(l))})</span>`).join(' · ')}</div>
@@ -4358,7 +4411,8 @@ function bindEvents() {
     if (h) { c.hapTang = Math.max(0, (c.hapTang || 0) + +h.dataset.hap); await DB.put('customers', c); renderKhachDetail(khSel); refreshNhacBadge(); autoBackup(); dayKhachApp(); }
     const ph = e.target.closest('[data-ph]');
     if (ph) { if (+ph.dataset.ph > 0 && !await xinPin('Tặng 1 buổi phục hồi cho ' + c.ten)) return;
-      c.phucHoiTang = Math.max(0, num(c.phucHoiTang) + +ph.dataset.ph); await DB.put('customers', c); renderKhachDetail(khSel); autoBackup(); dayKhachApp(); }
+      c.phucHoiTang = Math.max(0, phHieuLuc(c) + +ph.dataset.ph); if (+ph.dataset.ph > 0) c.phHet = ngayCong(num(S.settings.khachApp?.phNgay) || 7); if (!c.phucHoiTang) c.phHet = '';
+      await DB.put('customers', c); renderKhachDetail(khSel); autoBackup(); dayKhachApp(); }
     if (e.target.closest('[data-ka-tao],[data-ka-moi]')) { await taoAppKhach(c); return; }
     if (e.target.closest('[data-ka-link]')) { if (await xinPin('Hiện link thẻ online của khách')) hienLinkKhach(c); return; }
     if (e.target.closest('[data-ka-tay]')) { await viTay(c); return; }
@@ -4374,7 +4428,7 @@ function bindEvents() {
       if (sx.dataset.stkDadung) { const x = c.stickers.find(y => y.id === sx.dataset.stkDadung); if (x) x.dung = {ngay: today(), hd: ''}; }
       if (sx.dataset.stkBodung) { const x = c.stickers.find(y => y.id === sx.dataset.stkBodung); if (x) x.dung = null; }
       if (sx.dataset.stkXoa && await confirmBox('Xoá sticker này?', 'Xoá')) c.stickers = c.stickers.filter(y => y.id !== sx.dataset.stkXoa);
-      await DB.put('customers', c); renderKhachDetail(khSel); renderKhachList(); autoBackup();
+      await DB.put('customers', c); renderKhachDetail(khSel); renderKhachList(); autoBackup(); dayKhachApp();
     }
     if (e.target.closest('[data-kh-new]')) { HD = blankHD(); HD.phone = c.phone; HD.ten = c.ten; HD.danhxung = c.danhxung || 'chị'; HD.maThe = c.maThe || ''; HD.ngaysinh = c.ngaysinh || ''; saveDraft(); showTab('thanhtoan'); fillHDForm(); }
   });
@@ -4987,7 +5041,12 @@ const thuongNap = tien => { const m = kaMuc().find(x => num(x.tien) === num(tien
 async function bamPinThe(t, pin) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t + ':' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const kaKhachTheoT = t => [...S.customers.values()].find(k => k.app && k.app.t === t);
 const taoMa = n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(n)); return [...b].map(x => a[x % a.length]).join(''); };
-const maTheMoi = () => { let mx = 0; S.customers.forEach(c => { const n = parseInt(String(c.maThe || '').replace(/\D/g, ''), 10); if (n > mx && n < 1e6) mx = n; }); return String(mx + 1).padStart(4, '0'); };
+const maTheMoi = () => { let mx = 200; S.customers.forEach(c => { const n = parseInt(String(c.maThe || '').replace(/\D/g, ''), 10); if (n > mx && n < 1e6) mx = n; }); return String(mx + 1); }; // 2.12.14: từ số 201
+const soTheKhoa = m => { const n = parseInt(String(m || '').replace(/\D/g, ''), 10); return n > 0 ? String(n) : ''; }; // 0196 = 196
+async function bamSoThe(maThe, pin) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('giang-so:' + soTheKhoa(maThe) + ':' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+// 2.12.14: phục hồi tặng có hạn (mặc định 7 ngày từ lúc tặng); hết hạn = 0
+const phHieuLuc = c => !c ? 0 : (c.phHet && today() > c.phHet ? 0 : num(c.phucHoiTang));
+const ngayCong = (n, tu) => { const d = new Date((tu || today()) + 'T12:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
 function qrSvg(text) { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({cellSize: 4, margin: 2, scalable: true}); } catch (e) { return ''; } }
 const KA_LOAI = {nap: 'Nạp tiền', tra: 'Thanh toán', hoan: 'Hoàn tiền', tay: 'Điều chỉnh'};
 function viGhi(c, gd) { // gd: {loai: nap|tra|hoan|tay, tien (k, âm = trừ), thuong, hd, ghi}
@@ -4995,12 +5054,16 @@ function viGhi(c, gd) { // gd: {loai: nap|tra|hoan|tay, tien (k, âm = trừ), t
   x.tien = Math.round(num(x.tien)); x.thuong = Math.round(num(x.thuong)); c.vi.push(x);
   c.soDu = Math.round(num(c.soDu) + x.tien + x.thuong); return x;
 }
-const kaDuLieu = c => ({maThe: c.maThe || '', soDu: Math.round(num(c.soDu)), hap: num(c.hapTang), ph: num(c.phucHoiTang),
+const kaDuLieu = c => ({maThe: c.maThe || '', soDu: Math.round(num(c.soDu)), hap: num(c.hapTang), ph: phHieuLuc(c), phHet: phHieuLuc(c) ? (c.phHet || '') : '',
+  stk: (c.stickers || []).filter(x => !x.dung).slice(-10).map(x => ({ten: stkText(x), nhan: x.ngayNhan || ''})),
   gd: (c.vi || []).slice(-10).reverse().map(x => ({luc: num(x.luc), loai: x.loai, tien: num(x.tien) + num(x.thuong), thuong: num(x.thuong)}))});
 async function dayKhachApp() { // đẩy ví những khách có app (chỉ khi đổi). Mất mạng thì lần sau đẩy lại.
   if (IPAD || !laChu() || !Cloud.db) return;
   if (dayKhachApp._dang) return; dayKhachApp._dang = true;
   try {
+    for (const c of S.customers.values()) { if (c.appCho && !(c.app && c.app.t)) { await taoAppKhach(c, true); continue; } }
+    for (const c of S.customers.values()) { if (!c.app || !c.app.t || !c.maThe) continue; const so4 = normPhone(c.phone).slice(-4); if (!/^\d{4}$/.test(so4)) continue;
+      try { const so = await bamSoThe(c.maThe, so4); if (c.app.so !== so) { const b = Cloud.db.batch(); if (c.app.so) b.delete(Cloud.db.collection('khachso').doc(c.app.so)); b.set(Cloud.db.collection('khachso').doc(so), {t: c.app.t}); await b.commit(); c.app.so = so; await DB.put('customers', c); } } catch (e) { console.warn('khachso', e.code || e); break; } }
     for (const c of S.customers.values()) { if (!c.app || !c.app.t) continue;
       const d = kaDuLieu(c), js = JSON.stringify(d); if (KA.cu[c.app.t] === js) continue;
       try { await Cloud.db.collection('khachapp').doc(c.app.t).set(Object.assign(d, {luc: Date.now()})); KA.cu[c.app.t] = js; } catch (e) { console.warn('khachapp', e.code || e); } }
@@ -5017,7 +5080,7 @@ function kmChoKhach() { // 2.12.3: chương trình KM đang dùng → trang th�
 function kaTheKhach(c) {
   const vi = (c.vi || []).slice(-30).reverse();
   return `<div class="card"><h3>💳 Thẻ online – số dư &amp; quà tặng</h3>
-    ${c.app ? `<div>Thẻ <b>${esc(c.maThe || '')}</b> · số dư <b>${fmtD(num(c.soDu))}</b> · hấp tặng còn <b>${num(c.hapTang)}</b> · phục hồi tặng còn <b>${num(c.phucHoiTang)}</b> <span class="muted small">· link tạo ${dmy(ymd(new Date(num(c.app.tao))))}${c.app.pin4 ? ' · PIN = 4 số cuối SĐT' : ''}</span></div>
+    ${c.app ? `<div>Thẻ <b>${esc(c.maThe || '')}</b> · số dư <b>${fmtD(num(c.soDu))}</b> · hấp tặng còn <b>${num(c.hapTang)}</b> · phục hồi tặng còn <b>${phHieuLuc(c)}</b>${phHieuLuc(c) && c.phHet ? ` (hạn ${dmy(c.phHet)})` : ''} <span class="muted small">· link tạo ${dmy(ymd(new Date(num(c.app.tao))))}${c.app.pin4 ? ' · PIN = 4 số cuối SĐT' : ''}</span></div>
       <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="sm" data-ka-link>Hiện QR link cho khách</button><button class="sm" data-ka-tay>Cộng / trừ tay</button><button class="sm ghost" data-ka-moi>Cấp link mới (lộ link, đổi SĐT)</button></div>`
     : `<p class="muted small gc">Khách chưa có thẻ online. Bấm tạo → khách quét QR bằng camera điện thoại → nhập mã PIN = 4 số cuối SĐT là xem được thẻ. Lên mạng chỉ có mã thẻ, số dư và quà tặng (không SĐT, không lịch sử làm tóc).</p>
       <div class="row" style="gap:6px">${!laChu() ? '<span class="muted small">Cần máy quầy đăng nhập tài khoản chủ (tab Tài khoản &amp; iPad).</span>' : '<button class="pri sm" data-ka-tao>Tạo thẻ online</button>'}${num(c.soDu) || vi.length ? '<button class="sm" data-ka-tay>Cộng / trừ tay</button>' : ''}</div>`}
@@ -5027,13 +5090,14 @@ function kaTheKhach(c) {
       <td class="r ${num(x.tien) < 0 ? 'am' : 'duong'}">${num(x.tien) > 0 ? '+' : ''}${fmtD(num(x.tien))}${num(x.thuong) ? ` <span class="muted">+${fmtD(num(x.thuong))} thưởng</span>` : ''}</td></tr>`).join('')}</table>` : ''}
   </div>`;
 }
-async function taoAppKhach(c) {
-  if (!laChu() || !Cloud.db || !navigator.onLine) { toast('Máy quầy cần có mạng và đăng nhập tài khoản chủ (tab Tài khoản & iPad)', true); return; }
+async function taoAppKhach(c, im) { // im = tự tạo khi thanh toán khách mới (không hỏi PIN quầy, không hiện lỗi to)
+  if (!laChu() || !Cloud.db || !navigator.onLine) { if (im) { c.appCho = true; return false; } toast('Máy quầy cần có mạng và đăng nhập tài khoản chủ (tab Tài khoản & iPad)', true); return; }
   const so4 = normPhone(c.phone).slice(-4);
-  if (!/^\d{4}$/.test(so4)) { toast('Khách chưa có SĐT đúng nên chưa đặt được mã PIN (4 số cuối SĐT)', true); return; }
+  if (!/^\d{4}$/.test(so4)) { if (!im) toast('Khách chưa có SĐT đúng nên chưa đặt được mã PIN (4 số cuối SĐT)', true); return false; }
   const capLai = !!(c.app && c.app.t);
+  if (im && capLai) { delete c.appCho; return true; }
   if (capLai && !await confirmBox(`Cấp link mới cho <b>${esc(c.ten)}</b>?<br><span class="muted small">Link cũ và mọi điện thoại đang mở thẻ bị khoá ngay. Khách quét link mới, nhập 4 số cuối SĐT. Số dư và quà tặng giữ nguyên.</span>`, 'Cấp link mới')) return;
-  if (!await xinPin(capLai ? 'Cấp link thẻ online mới cho khách' : 'Tạo thẻ online cho khách')) return;
+  if (!im && !await xinPin(capLai ? 'Cấp link thẻ online mới cho khách' : 'Tạo thẻ online cho khách')) return;
   const daCoThe = !!c.maThe; if (!daCoThe) c.maThe = maTheMoi();
   const t = taoMa(24), db = Cloud.db, b = db.batch();
   let h = ''; try { h = await bamPinThe(t, so4); } catch (e) { toast('Máy này không băm được mã PIN: ' + (e.message || e), true); return; }
@@ -5041,10 +5105,14 @@ async function taoAppKhach(c) {
   b.set(db.collection('khachpin').doc(t), {h});
   b.set(db.collection('khachmo').doc(t), {coPin: true, luc: Date.now()});
   b.set(db.collection('khachapp').doc(t), Object.assign(kaDuLieu(c), {luc: Date.now()}));
-  try { await b.commit(); } catch (e) { if (!daCoThe) c.maThe = ''; toast('Chưa tạo được: ' + loiVN(e), true); return; }
+  try { await b.commit(); } catch (e) { if (im) { c.appCho = true; nkGhi('the-tu-tao-loi', {msg: loiVN(e)}); return false; } if (!daCoThe) c.maThe = ''; toast('Chưa tạo được: ' + loiVN(e), true); return; }
   if (capLai) delete KA.cu[c.app.t];
-  c.app = {t, tao: Date.now(), pin4: true}; c.soDu = num(c.soDu); KA.cu[t] = JSON.stringify(kaDuLieu(c));
-  await DB.put('customers', c); autoBackup(); renderKhachList(); renderKhachDetail(c.phone);
+  // tra cứu số thẻ + PIN ghi riêng: lỗi (vd luật chưa đăng) không làm hỏng việc tạo thẻ, dayKhachApp tự ghi bù
+  let so = ''; try { const h2 = await bamSoThe(c.maThe, so4); if (c.app && c.app.so && c.app.so !== h2) db.collection('khachso').doc(c.app.so).delete().catch(() => {}); await db.collection('khachso').doc(h2).set({t}); so = h2; } catch (e) { console.warn('khachso', e.code || e); }
+  c.app = {t, tao: Date.now(), pin4: true, so}; delete c.appCho; c.soDu = num(c.soDu); KA.cu[t] = JSON.stringify(kaDuLieu(c));
+  await DB.put('customers', c); autoBackup();
+  if (im) return true;
+  renderKhachList(); renderKhachDetail(c.phone);
   if (!daCoThe) toast('Khách chưa có mã thẻ → em cấp mã ' + c.maThe);
   hienLinkKhach(c);
 }
@@ -5193,7 +5261,7 @@ async function kaGanQuet(hd, r, code) { // đơn iPad có mã QR app khách → 
     const sn = await Cloud.db.collection('quetkhach').doc(code).get(), x = sn.exists ? sn.data() : null, c = x && kaKhachTheoT(x.t);
     if (!c) { hd.ghichu = (hd.ghichu ? hd.ghichu + '\n' : '') + `⚠ Mã QR thẻ khách không khớp${r.quet.maThe ? ' (thẻ ' + String(r.quet.maThe).slice(0, 12) + ')' : ''} – kiểm tra lại khách`; return; }
     Object.assign(hd, {phone: c.phone, ten: c.ten, danhxung: c.danhxung || 'chị', maThe: c.maThe || ''});
-    let con = num(c.hapTang), conPH = num(c.phucHoiTang);
+    let con = num(c.hapTang), conPH = phHieuLuc(c);
     (r.lines || []).slice(0, 30).forEach((l, i) => { const h = hd.lines[i]; if (!l || !h) return;
       if (l.dungTang && h.loai === 'hap' && con > 0) { h.dungTang = true; h.gia = 0; con--; }
       if (l.dungPH && h.loai === 'phuchoi' && conPH > 0) { h.dungPH = true; h.gia = 0; conPH--; } });

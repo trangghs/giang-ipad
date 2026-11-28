@@ -1768,17 +1768,52 @@ async function napFB() {
 function manLoi(t) { man(`<h2>Chưa mở được thẻ</h2><p>${esc(t)}</p><button class="b chinh" onclick="location.reload()">Thử lại</button>`); }
 
 async function batDau() {
-  if (!T) { man(`<h2>Chào bạn!</h2><p>Đây là trang kiểm tra thẻ thành viên GIANG Hair Salon.</p><p class="mo">Mở link hoặc quét mã QR do salon đưa cho bạn để xem thẻ.</p>`); return; }
   try { await napFB(); } catch (e) { manLoi('Không có mạng. Kiểm tra Wi-Fi / 4G rồi thử lại.'); return; }
   auth.onAuthStateChanged(async u => {
     if (!u) { try { await auth.signInAnonymously(); } catch (e) { manLoi(loi(e)); } return; }
-    U = u; kiemPhien();
+    U = u; if (T) kiemPhien(); else manSoThe();
   });
 }
+const soTheKhoa = m => { const n = parseInt(String(m || '').replace(/\D/g, ''), 10); return n > 0 ? String(n) : ''; };
+async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function manSoThe() { // tra thẻ bằng số thẻ + 4 số cuối SĐT
+  document.body.classList.remove('dang-vao'); veDL(true);
+  man(`<h2>Kiểm tra thẻ thành viên</h2>
+    <p class="mo">Nhập <b>số thẻ</b> salon đã báo bạn (có in trên bill) và <b>4 số cuối số điện thoại</b> của bạn. Lần sau máy này tự nhớ.</p>
+    <input class="pin" id="s1" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="off" placeholder="Số thẻ" aria-label="Số thẻ">
+    <input class="pin" id="p1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 số cuối SĐT" aria-label="4 số cuối số điện thoại">
+    <div class="loi" id="ploi"></div>
+    <button class="b chinh" id="pok">Xem thẻ</button>
+    <p class="mo giua" style="margin-top:14px">Quên số thẻ hoặc đã đổi số điện thoại? Nhắn lễ tân GIANG, số dư và quà tặng vẫn giữ nguyên.</p>`);
+  const ok = async () => {
+    const so = soTheKhoa($('#s1').value), pin = $('#p1').value.trim(), L = $('#ploi');
+    if (!so) { L.textContent = 'Nhập số thẻ'; return; }
+    if (!/^\d{4}$/.test(pin)) { L.textContent = 'Nhập đúng 4 số cuối số điện thoại'; return; }
+    if (Date.now() < SAI.den) { L.textContent = `Nhập sai nhiều lần. Đợi ${Math.ceil((SAI.den - Date.now()) / 1000)} giây rồi thử lại`; return; }
+    L.textContent = 'Đang kiểm tra…'; $('#pok').disabled = true;
+    try {
+      const d = await db.collection('khachso').doc(await sha('giang-so:' + so + ':' + pin)).get();
+      if (!d.exists) throw {code: 'sai'};
+      const t = d.data().t; const h = await sha(t + ':' + pin);
+      await db.collection('phienkhach').doc(U.uid).set({t, h, luc: Date.now()});
+      T = t; try { localStorage.setItem('giang-vi', T); } catch (e) {}
+      SAI.n = 0; SAI.den = 0; luuSai(); vaoVi();
+    } catch (e) {
+      $('#pok').disabled = false;
+      if (e && (e.code === 'sai' || e.code === 'permission-denied')) {
+        SAI.n++; if (SAI.n >= 5) SAI.den = Date.now() + 60000 * Math.pow(2, Math.min(5, SAI.n - 5)); luuSai();
+        L.textContent = 'Số thẻ hoặc 4 số cuối SĐT chưa đúng' + (SAI.n >= 3 ? ` (sai ${SAI.n} lần)` : '');
+      } else L.textContent = loi(e);
+    }
+  };
+  $('#pok').onclick = ok; document.querySelectorAll('input.pin').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') ok(); });
+  setTimeout(() => $('#s1').focus(), 80);
+}
 async function kiemPhien() {
+  if (!T) { manSoThe(); return; }
   try { const p = await db.collection('phienkhach').doc(U.uid).get(); if (p.exists && p.data().t === T) { vaoVi(); return; } } catch (e) {}
   let mo; try { mo = await db.collection('khachmo').doc(T).get(); } catch (e) { manLoi(loi(e)); return; }
-  if (!mo.exists) { man(`<h2>Link này không còn dùng</h2><p>Salon đã cấp link mới cho thẻ của bạn (hoặc link bị gõ sai).</p><p class="mo">Hỏi lễ tân GIANG để nhận link mới nhé.</p>`); return; }
+  if (!mo.exists) { T = ''; try { localStorage.removeItem('giang-vi'); } catch (e) {} manSoThe(); return; }
   manPin(!mo.data().coPin);
 }
 
@@ -1849,7 +1884,8 @@ function ve() {
       <div class="sodu">${fmtD(t.soDu)}</div><div class="nho">Số dư trong thẻ</div></div>
     <h3>Quà tặng trong thẻ</h3>
     <div class="hap"><span>Hấp tặng: <b>${hap}</b> lượt</span><span>${Array.from({length: Math.max(2, hap)}, (_, i) => `<i class="cham ${i < hap ? 'on' : ''}"></i>`).join('')}</span></div>
-    <div class="hap"><span>Phục hồi tặng: <b>${ph}</b> lượt</span><span>${ph ? Array.from({length: ph}, () => '<i class="cham on"></i>').join('') : '<span class="mo">chưa có</span>'}</span></div>
+    <div class="hap"><span>Phục hồi tặng: <b>${ph}</b> lượt${ph && t.phHet ? `<small style="display:block;color:#a86a00;font-weight:600">Hạn dùng đến ${t.phHet.split('-').reverse().slice(0, 2).join('/')} – qua salon nhận quà nhé</small>` : ''}</span><span>${ph ? Array.from({length: ph}, () => '<i class="cham on"></i>').join('') : '<span class="mo">chưa có</span>'}</span></div>
+    ${(t.stk || []).length ? `<div class="hap" style="display:block"><span>Sticker trên thẻ <small class="mo">(trừ thẳng vào bill lần sau)</small></span>${t.stk.map(x => `<div style="display:flex;justify-content:space-between;margin-top:6px"><b>${esc(x.ten)}</b><small class="mo">nhận ${esc(String(x.nhan || '').split('-').reverse().slice(0, 2).join('/'))}</small></div>`).join('')}</div>` : ''}
     ${napCho.map(x => `<div class="bao">⏳ Đang chờ salon xác nhận khoản nạp <b>${fmtD(x.tien)}</b> (báo lúc ${ngayGio(x.luc)}). Salon kiểm tra tài khoản xong là tiền vào thẻ.<br><button class="lk" data-huynap="${esc(x.id)}">Huỷ báo nạp này</button></div>`).join('')}
     ${napXau.map(x => `<div class="bao xau">Salon chưa nhận được khoản nạp <b>${fmtD(x.tien)}</b> (${ngayGio(x.luc)}). Bạn kiểm tra lại giao dịch hoặc hỏi lễ tân nhé.<br><button class="lk" data-huynap="${esc(x.id)}">Đã hiểu</button></div>`).join('')}
     <div class="nut2"><button class="b chinh" id="bqr">Mã QR dùng quà</button><button class="b" id="bnap">Nạp tiền vào thẻ</button></div>
@@ -1860,7 +1896,7 @@ function ve() {
       <button class="lk" id="bthoat">Thoát thẻ trên máy này</button></div>`);
   $('#bqr').onclick = () => { V.man = 'qr'; ve(); };
   $('#bnap').onclick = () => { V.man = 'nap'; V.chon = null; ve(); };
-  $('#bthoat').onclick = async () => { if (!confirm('Thoát thẻ trên máy này? Lần sau phải nhập lại 4 số cuối SĐT.')) return; huyNghe(); try { await db.collection('phienkhach').doc(U.uid).delete(); } catch (e) {} kiemPhien(); };
+  $('#bthoat').onclick = async () => { if (!confirm('Thoát thẻ trên máy này? Lần sau phải nhập lại số thẻ và 4 số cuối SĐT.')) return; huyNghe(); try { await db.collection('phienkhach').doc(U.uid).delete(); } catch (e) {} T = ''; try { localStorage.removeItem('giang-vi'); history.replaceState(null, '', location.pathname); } catch (e) {} manSoThe(); };
   document.querySelectorAll('[data-huynap]').forEach(b => b.onclick = () => db.collection('napapp').doc(b.dataset.huynap).delete().catch(e => toast(loi(e))));
 }
 
