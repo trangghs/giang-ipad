@@ -20,7 +20,7 @@ html,body{margin:0;background:var(--nen);color:var(--chu);font:16px/1.45 -apple-
 body{padding-bottom:calc(24px + env(safe-area-inset-bottom));min-height:100vh}
 header{background:#1c1a17;color:#f3e7d3;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;text-align:center;position:relative}
 .hquet{position:absolute;right:12px;bottom:10px;width:42px;height:42px;border-radius:12px;border:1px solid rgba(243,231,211,.35);background:rgba(255,255,255,.06);color:#f6dc95;display:none;align-items:center;justify-content:center;padding:0}
-.hquet svg{width:24px;height:24px}body.dang-vao .hquet{display:flex}
+.hquet svg{width:24px;height:24px}body.dang-vao.co-sodu .hquet{display:flex}
 #tab{position:fixed;left:0;right:0;bottom:0;background:#1c1a17;display:none;justify-content:center;gap:0;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:8}
 body.dang-vao #tab{display:flex}body.dang-vao{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 #tab button{flex:0 1 160px;background:none;border:0;color:#a89d90;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;padding:4px 0}
@@ -1870,32 +1870,34 @@ function vaoVi() {
   db.collection('khachcfg').doc('chung').get().then(d => { V.cfg = d.exists ? d.data() : null; if (V.man === 'vi') ve(); }).catch(() => {});
   clearInterval(vaoVi._t); vaoVi._t = setInterval(veTra, 5000);
 }
+const CO_SO_DU = false; // 2.12.15: anh bỏ phần số dư trên trang thẻ (29/11). Bật lại = true
 function ve() {
   if (!V.the) return;
-  document.body.classList.add('dang-vao');
+  document.body.classList.add('dang-vao'); document.body.classList.toggle('co-sodu', CO_SO_DU);
   document.querySelectorAll('#tab [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === (V.man === 'ud' ? 'ud' : 'vi')));
   veDL();
   if (V.man === 'qr') return veQR();
-  if (V.man === 'nap') return veNap();
+  if (V.man === 'nap' && CO_SO_DU) return veNap();
   if (V.man === 'ud') return veUD();
-  const t = V.the, hap = num(t.hap), ph = num(t.ph), dungMay = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const t = V.the, hap = num(t.hap), ph = num(t.ph), cat = num(t.cat), dungMay = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   const napCho = V.nap.filter(x => x.tt === 'cho'), napXau = V.nap.filter(x => x.tt === 'tuchoi');
   man(`<div class="the"><div class="nho">THẺ THÀNH VIÊN GIANG</div><div class="ma">${esc(t.maThe || '')}</div>
-      <div class="sodu">${fmtD(t.soDu)}</div><div class="nho">Số dư trong thẻ</div></div>
+      ${CO_SO_DU ? `<div class="sodu">${fmtD(t.soDu)}</div><div class="nho">Số dư trong thẻ</div>` : `<div class="nho" style="margin-top:14px">${hap + ph + cat ? `Bạn đang có <b style="color:#f6dc95">${hap + ph + cat}</b> quà tặng – xem bên dưới` : 'Quà tặng của salon sẽ hiện ở đây'}</div>`}</div>
     <h3>Quà tặng trong thẻ</h3>
     <div class="hap"><span>Hấp tặng: <b>${hap}</b> lượt</span><span>${Array.from({length: Math.max(2, hap)}, (_, i) => `<i class="cham ${i < hap ? 'on' : ''}"></i>`).join('')}</span></div>
+    ${cat ? `<div class="hap"><span>Cắt tặng: <b>${cat}</b> lượt${t.catHet ? `<small style="display:block;color:#a86a00;font-weight:600">Hạn dùng đến ${t.catHet.split('-').reverse().slice(0, 2).join('/')} – qua salon nhận quà nhé</small>` : ''}</span><span>${Array.from({length: cat}, () => '<i class="cham on"></i>').join('')}</span></div>` : ''}
     <div class="hap"><span>Phục hồi tặng: <b>${ph}</b> lượt${ph && t.phHet ? `<small style="display:block;color:#a86a00;font-weight:600">Hạn dùng đến ${t.phHet.split('-').reverse().slice(0, 2).join('/')} – qua salon nhận quà nhé</small>` : ''}</span><span>${ph ? Array.from({length: ph}, () => '<i class="cham on"></i>').join('') : '<span class="mo">chưa có</span>'}</span></div>
     ${(t.stk || []).length ? `<div class="hap" style="display:block"><span>Sticker trên thẻ <small class="mo">(trừ thẳng vào bill lần sau)</small></span>${t.stk.map(x => `<div style="display:flex;justify-content:space-between;margin-top:6px"><b>${esc(x.ten)}</b><small class="mo">nhận ${esc(String(x.nhan || '').split('-').reverse().slice(0, 2).join('/'))}</small></div>`).join('')}</div>` : ''}
-    ${napCho.map(x => `<div class="bao">⏳ Đang chờ salon xác nhận khoản nạp <b>${fmtD(x.tien)}</b> (báo lúc ${ngayGio(x.luc)}). Salon kiểm tra tài khoản xong là tiền vào thẻ.<br><button class="lk" data-huynap="${esc(x.id)}">Huỷ báo nạp này</button></div>`).join('')}
-    ${napXau.map(x => `<div class="bao xau">Salon chưa nhận được khoản nạp <b>${fmtD(x.tien)}</b> (${ngayGio(x.luc)}). Bạn kiểm tra lại giao dịch hoặc hỏi lễ tân nhé.<br><button class="lk" data-huynap="${esc(x.id)}">Đã hiểu</button></div>`).join('')}
-    <div class="nut2"><button class="b chinh" id="bqr">Mã QR dùng quà</button><button class="b" id="bnap">Nạp tiền vào thẻ</button></div>
-    <h3>Giao dịch gần đây</h3>
-    ${(t.gd || []).length ? `<div class="gd">${t.gd.map(x => `<div><span>${LOAI[x.loai] || 'Giao dịch'}<small>${ngayGio(x.luc)}${num(x.thuong) ? ` · gồm ${fmtD(x.thuong)} tặng thêm` : ''}</small></span><span class="${num(x.tien) < 0 ? 'am' : 'duong'}">${num(x.tien) > 0 ? '+' : ''}${fmtD(x.tien)}</span></div>`).join('')}</div>` : '<p class="mo">Chưa có giao dịch nào.</p>'}
+    ${!CO_SO_DU ? '' : napCho.map(x => `<div class="bao">⏳ Đang chờ salon xác nhận khoản nạp <b>${fmtD(x.tien)}</b> (báo lúc ${ngayGio(x.luc)}). Salon kiểm tra tài khoản xong là tiền vào thẻ.<br><button class="lk" data-huynap="${esc(x.id)}">Huỷ báo nạp này</button></div>`).join('')}
+    ${!CO_SO_DU ? '' : napXau.map(x => `<div class="bao xau">Salon chưa nhận được khoản nạp <b>${fmtD(x.tien)}</b> (${ngayGio(x.luc)}). Bạn kiểm tra lại giao dịch hoặc hỏi lễ tân nhé.<br><button class="lk" data-huynap="${esc(x.id)}">Đã hiểu</button></div>`).join('')}
+    <div class="nut2"><button class="b chinh" id="bqr" ${CO_SO_DU ? '' : 'style="grid-column:1/-1;flex:1"'}>Mã QR dùng quà</button>${CO_SO_DU ? '<button class="b" id="bnap">Nạp tiền vào thẻ</button>' : ''}</div>
+    ${CO_SO_DU ? '<h3>Giao dịch gần đây</h3>' : ''}
+    ${!CO_SO_DU ? '' : (t.gd || []).length ? `<div class="gd">${t.gd.map(x => `<div><span>${LOAI[x.loai] || 'Giao dịch'}<small>${ngayGio(x.luc)}${num(x.thuong) ? ` · gồm ${fmtD(x.thuong)} tặng thêm` : ''}</small></span><span class="${num(x.tien) < 0 ? 'am' : 'duong'}">${num(x.tien) > 0 ? '+' : ''}${fmtD(x.tien)}</span></div>`).join('')}</div>` : '<p class="mo">Chưa có giao dịch nào.</p>'}
     <div class="chan">${dungMay ? '' : '<p>Lưu trang này lại để lần sau xem nhanh:<br>iPhone: nút Chia sẻ → <b>Thêm vào MH chính</b> · Android: ⋮ → <b>Thêm vào màn hình chính</b></p>'}
-      <p>Trang chỉ có mã thẻ, số dư và quà tặng. Mọi khoản trừ tiền đều cần bạn bấm Đồng ý.</p>
+      <p>${CO_SO_DU ? 'Trang chỉ có mã thẻ, số dư và quà tặng. Mọi khoản trừ tiền đều cần bạn bấm Đồng ý.' : 'Trang chỉ có mã thẻ và quà tặng. Thỉnh thoảng salon tặng hấp, cắt, phục hồi (có hạn), bạn nhớ ghé xem nhé.'}</p>
       <button class="lk" id="bthoat">Thoát thẻ trên máy này</button></div>`);
   $('#bqr').onclick = () => { V.man = 'qr'; ve(); };
-  $('#bnap').onclick = () => { V.man = 'nap'; V.chon = null; ve(); };
+  if ($('#bnap')) $('#bnap').onclick = () => { V.man = 'nap'; V.chon = null; ve(); };
   $('#bthoat').onclick = async () => { if (!confirm('Thoát thẻ trên máy này? Lần sau phải nhập lại số thẻ và 4 số cuối SĐT.')) return; huyNghe(); try { await db.collection('phienkhach').doc(U.uid).delete(); } catch (e) {} T = ''; try { localStorage.removeItem('giang-vi'); history.replaceState(null, '', location.pathname); } catch (e) {} manSoThe(); };
   document.querySelectorAll('[data-huynap]').forEach(b => b.onclick = () => db.collection('napapp').doc(b.dataset.huynap).delete().catch(e => toast(loi(e))));
 }
@@ -2030,7 +2032,7 @@ async function taoQuet() {
 function veQR() {
   if (!V.quet) { man('<p class="mo giua" style="margin-top:30px">Đang tạo mã…</p>'); taoQuet(); return; }
   const t = V.the;
-  man(`<h2 class="giua">Mã QR dùng quà</h2><p class="mo giua">Đưa mã này cho nhân viên quét khi dùng buổi hấp hoặc phục hồi tặng.</p>
+  man(`<h2 class="giua">Mã QR dùng quà</h2><p class="mo giua">Đưa mã này cho nhân viên quét khi dùng quà tặng (hấp, cắt, phục hồi).</p>
     <div class="qrbox">${qrSvg('GIANG-HAP:' + V.quet.code)}</div>
     <p class="giua">Thẻ <b>${esc(t.maThe || '')}</b> · hấp tặng <b>${num(t.hap)}</b> · phục hồi tặng <b>${num(t.ph)}</b></p><p class="mo giua" id="qdem"></p>
     <button class="b" id="bve">Quay lại thẻ</button>`);
