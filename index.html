@@ -2391,7 +2391,7 @@ return qrcode;
    Dữ liệu lưu trong trình duyệt (IndexedDB) trên máy quầy.
    Đơn vị tiền trong app: nghìn đồng (k).
    ========================================================= */
-const APP_VERSION = '2.12.15 (29/11/2026)';
+const APP_VERSION = '2.12.16 (03/12/2026)';
 // ---- iPad nhân viên: cùng file này, mở qua https (GitHub Pages) là chế độ iPad
 const IPAD = /^https?:$/.test(location.protocol);
 const FB_CFG = {apiKey: 'AIzaSyB-oRtfQQ4u0BmoRCxgjgIIfdAjh5fm2r8', authDomain: 'giang-hair.firebaseapp.com', projectId: 'giang-hair',
@@ -2692,8 +2692,10 @@ function indexSheetCu() { S.cuByPhone = new Map(); S.sheetCu.forEach(r => { if (
 const thangText = t => { const [y, m] = t.split('-'); return `T${+m}/${y}`; };
 const saveSettings = () => { if (!IPAD) dayCauHinh(); return DB.put('kv', S.settings, 'settings'); };
 const kmHienTai = () => (S.settings.kmList || []).find(k => k.id === S.settings.kmChon) || null;
-const kmPctDv = (d, date = today()) => { const k = kmHienTai(); if (!k || !d || d.kmNhom === 'khong') return 0;
-  const r = k[d.kmNhom || 'khac']; return r ? num(isWeekend(date) ? r.cuoituan : r.thuong) : 0; };
+const kmPctDv = (d, date = today(), v) => { const k = kmHienTai(); if (!k || !d || d.kmNhom === 'khong') return 0;
+  const r = k[d.kmNhom || 'khac']; if (!r) return 0;
+  if (v != null && Array.isArray(r.cot) && !r.cot.includes(+v)) return 0; // 2.12.16: chỉ các cột trong "cot" được giảm
+  return num(isWeekend(date) ? r.cuoituan : r.thuong); };
 const staffName = id => (S.settings.nhanvien.find(n => n.id === id) || {}).ten || '?';
 const thoText = l => staffName(l.tho[0]) + (l.tho.length > 1 ? ` · ${CO_TU_VAN.includes(l.loai) ? 'tư vấn' : 'phụ'} ${l.tho.slice(1).map(staffName).join(', ')}` : '');
 const activeStaff = () => S.settings.nhanvien.filter(n => n.active);
@@ -2917,7 +2919,7 @@ function renderPickerDT() {
   const daChon = (d, v) => HD.lines.filter(l => l.dvId === d.id && lineV(l) === v).length;
   const tieuDe = (S.settings.hangTieuDe || S.settings.hang);
   const tenNhom = n => /combo/i.test(n) ? 'Combo đặc biệt' : ({'Uốn / ép': 'Uốn/Ép', 'Cắt & chăm sóc': 'Cắt & Chăm sóc'})[n] || n;
-  const nut = (d, v, span) => { const g = num(d.gia[v]), pct = kmPctDv(d), n = daChon(d, v), chu = span && d.hienThi ? d.hienThi : `${group(g)}K`;
+  const nut = (d, v, span) => { const g = num(d.gia[v]), pct = kmPctDv(d, today(), v), n = daChon(d, v), chu = span && d.hienThi ? d.hienThi : `${group(g)}K`;
     return `<button class="dt-g ${n ? 'on' : ''} ${span ? 'span' : ''}" data-tick="${d.id}" data-v="${v}">${n ? `<i>${n > 1 ? n : '✓'}</i>` : ''}<b>${esc(chu)}</b>${pct ? `<small>KM ${group(Math.round(g * (1 - pct / 100)))}K</small>` : ''}${n ? '<span class="pb-them" data-them title="Thêm 1 lần nữa">+</span>' : ''}</button>`; };
   const khoi = (nhom, i) => { const list = groups[nhom], c2 = list.find(d => d.gia.filter(x => x !== '' && x != null).length > 1);
     const nhan = c2 ? (list.every(d => !d.nhan || d === c2) && c2.nhan ? c2.nhan : tieuDe) : null;
@@ -2938,7 +2940,7 @@ function renderPicker() {
   const daChon = (d, v) => HD.lines.filter(l => l.dvId === d.id && lineV(l) === v).length;
   const tieuDe = (S.settings.hangTieuDe || S.settings.hang);
   const o = (d, v, span) => {
-    const g = num(d.gia[v]), pct = kmPctDv(d), n = daChon(d, v), chu = span && d.hienThi ? d.hienThi : `${group(g)}K`;
+    const g = num(d.gia[v]), pct = kmPctDv(d, today(), v), n = daChon(d, v), chu = span && d.hienThi ? d.hienThi : `${group(g)}K`;
     return `<td class="pb-o"${span ? ' colspan="2"' : ''}><button class="${n ? 'on' : ''}" data-tick="${d.id}" data-v="${v}" title="${esc(d.ten)}${d.ghichu ? ' – ' + esc(d.ghichu) : ''}">
       ${n ? `<i>${n > 1 ? n : '✓'}</i>` : ''}${esc(chu)}${pct ? `<small>→ ${group(Math.round(g * (1 - pct / 100)))}K</small>` : ''}${n ? '<span class="pb-them" data-them title="Thêm 1 lần nữa">+</span>' : ''}</button></td>`;
   };
@@ -2980,7 +2982,7 @@ function addLine(dvId, v) {
   const d = S.settings.dichvu.find(x => x.id === dvId); if (!d) return;
   const giaGoc = num(d.gia[v]);
   const multi = d.gia.filter(x => x !== '' && x != null).length > 1;
-  const pct = kmPctDv(d);
+  const pct = kmPctDv(d, today(), v);
   const chinh = '', phu = []; // 2.11.2: người làm để trống – nhân viên phải tự chọn (không tự điền anh chủ)
   const line = {key: uid(), dvId: d.id, ten: d.ten, hang: multi ? ((d.nhan && d.nhan[v]) || S.settings.hang[v] || '') : '', loai: d.loai,
     giaGoc, giamPct: pct, gia: Math.round(giaGoc * (1 - pct / 100)), v, chinh, phu, tangHap: d.tangHap, lon: d.tangHap, kmAuto: true, kmTen: pct ? (kmHienTai() || {}).ten : '', tenTin: d.tenTin, dungTang: false};
@@ -3013,10 +3015,10 @@ const bonusDangChon = k => { // các mục giảm thêm đang tích (đi nhóm, 
 function apLaiKm() { // áp lại KM cho các dòng đang nhập (trừ dòng đã sửa giá tay / hấp tặng)
   const k = kmHienTai(), bon = bonusDangChon(k).reduce((a, x) => a + num(x.pct), 0);
   const dvOf = l => S.settings.dichvu.find(x => x.id === l.dvId);
-  const coUonEpNhuom = HD.lines.some(x => ['lon', 'combo'].includes((dvOf(x) || {}).kmNhom));
+  const coUonEpNhuom = HD.lines.some(x => { const dx = dvOf(x) || {}; return dx.kmNhom === 'combo' || (dx.kmNhom === 'lon' && kmPctDv(dx, today(), lineV(x)) > 0); });
   HD.lines.forEach(l => { if (laTang(l) || l.kmAuto === false) return;
-    const d = dvOf(l); let pct = kmPctDv(d), b = 0, ghi = '';
-    if (k && d && d.kmNhom !== 'khong' && bon) b = Math.min(bon, num(d.bonusToiDa ?? k.bonusToiDa ?? 0));
+    const d = dvOf(l); let pct = kmPctDv(d, today(), lineV(l)), b = 0, ghi = '';
+    if (k && d && d.kmNhom !== 'khong' && bon && (!k.bonusChiKm || pct > 0 || d.kmNhom === 'combo')) b = Math.min(bon, num(d.bonusToiDa ?? k.bonusToiDa ?? 0));
     if (k && k.freeCat && l.loai === 'cat' && !/^Tạo kiểu/i.test(l.ten || '') && coUonEpNhuom) { pct = 100; b = 0; ghi = 'Free cắt'; }
     else { ghi = [pct ? `KM ${pct}%` : '', b ? `thêm ${b}%` : ''].filter(Boolean).join(' + '); }
     l.giamPct = Math.round((1 - (1 - pct / 100) * (1 - b / 100)) * 1000) / 10;
@@ -5089,8 +5091,8 @@ async function dayKhachApp() { // đẩy ví những khách có app (chỉ khi �
   } finally { dayKhachApp._dang = false; }
 }
 function kmChoKhach() { // 2.12.3: chương trình KM đang dùng → trang thẻ khách (chỉ số %, tên, ngày, ghi chú)
-  const k = kmHienTai(); if (!k) return null; const g = x => ({thuong: num((k[x] || {}).thuong), cuoituan: num((k[x] || {}).cuoituan)});
-  return {ten: String(k.ten || ''), tu: k.tu || '', den: k.den || '', ghichu: String(k.ghichu || '').slice(0, 400), lon: g('lon'), nho: g('nho'), khac: g('khac'), bonusToiDa: num(k.bonusToiDa), freeCat: !!k.freeCat};
+  const k = kmHienTai(); if (!k) return null; const g = x => Object.assign({thuong: num((k[x] || {}).thuong), cuoituan: num((k[x] || {}).cuoituan)}, Array.isArray((k[x] || {}).cot) ? {cot: k[x].cot.map(Number)} : {});
+  return {ten: String(k.ten || ''), tu: k.tu || '', den: k.den || '', ghichu: String(k.ghichu || '').slice(0, 400), lon: g('lon'), nho: g('nho'), khac: g('khac'), bonusToiDa: num(k.bonusToiDa), freeCat: !!k.freeCat, bonusChiKm: !!k.bonusChiKm};
 }
 function kaTheKhach(c) {
   const vi = (c.vi || []).slice(-30).reverse();

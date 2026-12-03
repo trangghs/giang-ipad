@@ -1932,20 +1932,21 @@ async function napUD() {
 // Giá trên trang thẻ = giá sau ưu đãi tháng theo ĐÚNG cài đặt máy quầy (khachcfg.km), KHÔNG tự trừ giảm thêm (đi nhóm / thẻ) – anh chốt 16/11: quầy tự giảm sau
 const kmQuay = () => { const k = V.cfg && V.cfg.km; return k && k.tu && homNayS() >= k.tu && (!k.den || homNayS() <= k.den) ? k : null; };
 const udOn = () => !!kmQuay() || !!(UD.d && UD.d.km && homNayS() >= UD.d.km.tu && homNayS() <= UD.d.km.den);
-function pctNhom(nh) { // % giảm theo nhóm KM (lon / nho / khac), thứ 7–CN lấy mức cuối tuần
+function pctNhom(nh, v) { // % giảm theo nhóm KM (lon / nho / khac), thứ 7–CN lấy mức cuối tuần; 2.12.16: chỉ các cột trong "cot" được giảm
   if (!udOn() || nh === 'khong' || nh === 'combo') return 0;
-  const k = kmQuay(); if (k) { const g = k[nh] || {}, cn = [0, 6].includes(new Date().getDay()); return num(cn ? g.cuoituan : g.thuong); }
+  const k = kmQuay(); if (k) { const g = k[nh] || {}, cn = [0, 6].includes(new Date().getDay()); if (v != null && Array.isArray(g.cot) && !g.cot.includes(v)) return 0; return num(cn ? g.cuoituan : g.thuong); }
+  const cot = ((UD.d.km.cot || {})[nh]); if (v != null && Array.isArray(cot) && !cot.includes(v)) return 0;
   return num((UD.d.km.pct || {})[nh]);
 }
 const freeCat = () => { const k = kmQuay(); return k ? !!k.freeCat : udOn(); };
 function udTinh() {
-  const D = UD.d, coUEN = UD.chon.some(c => ['lon', 'combo'].includes(D.dv[c.i][3]));
+  const D = UD.d, coUEN = UD.chon.some(c => D.dv[c.i][3] === 'combo' || (D.dv[c.i][3] === 'lon' && pctNhom('lon', c.v) > 0));
   return UD.chon.map(c => { const d = D.dv[c.i], goc = d[2][c.v];
-    let p = pctNhom(d[3]), ghi = p ? `ưu đãi ${p}%` : '';
+    let p = pctNhom(d[3], c.v), ghi = p ? `ưu đãi ${p}%` : '';
     if (freeCat() && d[6] === 'cat' && coUEN) { p = 100; ghi = 'Free cắt'; }
     return {c, d, goc, gia: Math.max(0, Math.round(goc * (1 - p / 100))), ghi}; });
 }
-function giaThe(d, v) { return Math.round(d[2][v] * (1 - pctNhom(d[3]) / 100)); }
+function giaThe(d, v) { return Math.round(d[2][v] * (1 - pctNhom(d[3], v) / 100)); }
 function veUD() {
   if (!UD.d) { man('<p class="mo giua" style="margin-top:30px">Đang tải ưu đãi…</p>'); napUD(); return; }
   if (UD.d.loi) { man(`<h2>Ưu đãi</h2><p>Chưa tải được ưu đãi. Kiểm tra mạng rồi thử lại nhé.</p><button class="b" onclick="UD.d=null;ve()">Thử lại</button>`); return; }
