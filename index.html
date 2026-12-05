@@ -2391,7 +2391,7 @@ return qrcode;
    Dữ liệu lưu trong trình duyệt (IndexedDB) trên máy quầy.
    Đơn vị tiền trong app: nghìn đồng (k).
    ========================================================= */
-const APP_VERSION = '2.12.18 (05/12/2026)';
+const APP_VERSION = '2.12.19 (05/12/2026)';
 // ---- iPad nhân viên: cùng file này, mở qua https (GitHub Pages) là chế độ iPad
 const IPAD = /^https?:$/.test(location.protocol);
 const FB_CFG = {apiKey: 'AIzaSyB-oRtfQQ4u0BmoRCxgjgIIfdAjh5fm2r8', authDomain: 'giang-hair.firebaseapp.com', projectId: 'giang-hair',
@@ -4030,6 +4030,55 @@ function tinhLuong(thang) {
   return {res, dauHC, pool, nhanGoi, inv, doanhThu, chi, tongChi, lai: doanhThu - tongChi};
 }
 
+/* ---------- 2.12.19: Phiếu lương (ảnh PNG gửi nhân viên, không có chú thích) ---------- */
+function phieuDong(o) {
+  const R0 = v => Math.round(v), cong = [['Lương cứng', o.cung]];
+  Object.keys(HH_LOAI).forEach(k => { if (R0(o.hh[k] || 0)) cong.push(['Hoa hồng ' + HH_LOAI[k].toLowerCase(), o.hh[k]]); });
+  cong.push(['Thưởng gội hoá chất', o.goiHC], ['Phụ cấp', o.phucap], ['Làm thêm giờ', o.lamThem], ['Bù lên mốc tối thiểu', o.bu || 0], ['Tiền ăn', o.an]);
+  const tru = [['Phạt đi muộn', o.diMuon], ['Phạt', o.phat], ['Đã ứng', o.ung], ['Giữ lương' + (num(o.Ln.giuThang) ? ' (trả Tết)' : ''), o.giu]];
+  return {cong: cong.filter(x => R0(x[1])), tru: tru.filter(x => R0(x[1]))};
+}
+function veRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+async function vePhieuLuong(o, thang) {
+  const {cong, tru} = phieuDong(o), [y, m] = thang.split('-'), W = 1080, P = 90, RH = 84;
+  const SANS = '"Segoe UI", Inter, Arial, sans-serif', SERIF = 'Lora, Georgia, "Times New Roman", serif';
+  const nRow = cong.length + 1 + tru.length, cardH = nRow * RH + 32, H = 380 + 44 + cardH + 28 + 160 + 70;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f3f1f4'); g.addColorStop(1, '#f6efe9'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const logo = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = BANG_LOGO; });
+  if (logo) { const lw = 250, lh = lw * logo.height / logo.width; c.drawImage(logo, P, 115 - lh / 2, lw, lh); }
+  const pill = `Tháng ${+m}/${y}`; c.font = `700 26px ${SANS}`; const pw = c.measureText(pill).width + 48;
+  c.fillStyle = '#2b1d3a'; veRR(c, W - P - pw, 88, pw, 52, 26); c.fill(); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(pill, W - P - pw + 24, 115);
+  c.textBaseline = 'alphabetic'; c.fillStyle = '#2b1d3a'; c.font = `700 76px ${SERIF}`; c.fillText('Phiếu lương', P, 290);
+  c.fillStyle = '#6d6377'; c.font = `400 30px ${SANS}`; c.fillText(`${o.n.ten} · ${num(o.c.cong)} / ${congChuanThang(thang, o.n)} công`, P, 342);
+  let yy = 424; c.save(); c.shadowColor = 'rgba(43,29,58,.06)'; c.shadowBlur = 30; c.shadowOffsetY = 10; c.fillStyle = '#fff'; veRR(c, P, yy, W - 2 * P, cardH, 28); c.fill(); c.restore();
+  yy += 16; const X1 = P + 44, X2 = W - P - 44;
+  const dong = (ten, v, kieu, cuoi) => { c.textBaseline = 'middle'; const my = yy + RH / 2;
+    c.font = `${kieu === 'tong' ? 700 : 400} 32px ${SANS}`; c.fillStyle = '#2b1d3a'; c.textAlign = 'left'; c.fillText(ten, X1, my);
+    c.font = `${kieu === 'tong' ? 700 : 600} 32px ${SANS}`; c.fillStyle = kieu === 'tru' ? '#b4506a' : '#2b1d3a'; c.textAlign = 'right';
+    c.fillText((kieu === 'tru' ? '−' : '') + fmtK(Math.round(v)), X2, my); c.textAlign = 'left';
+    yy += RH; if (!cuoi) { c.fillStyle = '#eee6ec'; c.fillRect(X1, yy - 1, X2 - X1, 2); } };
+  cong.forEach(x => dong(x[0], x[1]));
+  dong('Tổng thu nhập', o.thuNhap, 'tong', !tru.length);
+  tru.forEach((x, i) => dong(x[0], x[1], 'tru', i === tru.length - 1));
+  yy = 424 + cardH + 28; c.fillStyle = '#2b1d3a'; veRR(c, P, yy, W - 2 * P, 160, 28); c.fill();
+  c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `600 34px ${SANS}`; c.fillText('Còn nhận', X1, yy + 80);
+  c.fillStyle = '#f3b8c7'; c.font = `700 72px ${SERIF}`; c.textAlign = 'right'; c.fillText(fmtK(Math.round(o.conLai)), X2, yy + 84); c.textAlign = 'left';
+  return cv;
+}
+async function moPhieuLuong(nvId) {
+  const t = curThang(), o = tinhLuong(t).res[nvId]; if (!o) return toast('Không tìm thấy nhân viên', true);
+  const cv = await vePhieuLuong(o, t), url = cv.toDataURL('image/png'), ten = `phieu-luong-${bodau(o.n.ten).replace(/\s+/g, '-')}-${t}.png`;
+  const d = dialog(`<h3 style="margin-top:0">Phiếu lương ${esc(o.n.ten)} · tháng ${+t.slice(5)}/${t.slice(0, 4)}</h3>
+    <div style="max-height:62vh;overflow:auto;text-align:center;background:#eee;border-radius:10px;padding:8px"><img src="${url}" alt="Phiếu lương" style="width:360px;max-width:100%"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px"><button data-close>Đóng</button><button data-chep>📋 Chép ảnh (dán vào Zalo)</button><button class="pri" data-luu>⬇ Lưu ảnh</button></div>`);
+  d.querySelector('[data-close]').onclick = () => d.close();
+  d.querySelector('[data-luu]').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = ten; document.body.appendChild(a); a.click(); a.remove(); toast('Đã lưu ' + ten + ' vào thư mục Tải xuống'); };
+  d.querySelector('[data-chep]').onclick = async () => { try { const b = await new Promise(r => cv.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({'image/png': b})]); toast('Đã chép ảnh, mở Zalo và dán (Ctrl+V)'); }
+    catch (e) { nkGhi('phieu-chep', {loi: e.message}); toast('Không chép được, bấm Lưu ảnh rồi gửi file', true); } };
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-phieu]'); if (b) moPhieuLuong(b.dataset.phieu); });
+
 /* ---------- Máy chấm công (ZKTeco, đọc file cham-cong/du-lieu.json) ---------- */
 const MCC = {data: null, loi: '', mo: {}};
 const mccCfg = () => (S.settings.chamCong = Object.assign({gioVao: '09:00', gioVe: '20:00', anHan: 15, otSau: 30, tinhOT: false, map: {}}, S.settings.chamCong || {}));
@@ -4082,7 +4131,7 @@ function renderLuong() {
   const K = tinhLuong(t), L = S.settings.luong;
   $('#l-bang').innerHTML = Object.values(K.res).map(o => {
     const row = (l, v, note, neg) => `<tr><td>${l}${note ? `<div class="muted small">${note}</div>` : ''}</td><td class="num">${v ? (neg ? '−' : '') + fmtK(Math.round(v * 10) / 10) : '–'}</td></tr>`;
-    return `<div class="card"><h3>${esc(o.n.ten)}${coLuongRieng(o.n) ? ' <span class="tag" title="Có cách tính lương riêng">tính riêng</span>' : ''}</h3><table>
+    return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(o.n.ten)}${coLuongRieng(o.n) ? ' <span class="tag" title="Có cách tính lương riêng">tính riêng</span>' : ''}</h3><button class="sm" data-phieu="${o.n.id}" title="Xuất phiếu lương dạng ảnh để gửi nhân viên">🧾 Phiếu lương</button></div><table>
       ${row('Lương cứng', o.cung, `${num(o.c.cong)} công × ${fmtK(Math.round(o.luongNgay * 10) / 10)}/ngày (lương tháng ÷ ${congChuanThang(t, o.n)} công chuẩn)`)}
       ${Object.keys(HH_LOAI).filter(k => o.dem[k]).map(k => { const r = L.hh[k] || {};
         return row('Hoa hồng ' + HH_LOAI[k].toLowerCase(), o.hh[k], `${o.dem[k]} lần · doanh số ${fmtK(Math.round(o.ds[k]))}`); }).join('')}
