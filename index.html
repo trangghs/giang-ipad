@@ -2391,7 +2391,7 @@ return qrcode;
    Dữ liệu lưu trong trình duyệt (IndexedDB) trên máy quầy.
    Đơn vị tiền trong app: nghìn đồng (k).
    ========================================================= */
-const APP_VERSION = '2.12.17 (05/12/2026)';
+const APP_VERSION = '2.12.18 (05/12/2026)';
 // ---- iPad nhân viên: cùng file này, mở qua https (GitHub Pages) là chế độ iPad
 const IPAD = /^https?:$/.test(location.protocol);
 const FB_CFG = {apiKey: 'AIzaSyB-oRtfQQ4u0BmoRCxgjgIIfdAjh5fm2r8', authDomain: 'giang-hair.firebaseapp.com', projectId: 'giang-hair',
@@ -4014,9 +4014,10 @@ function tinhLuong(thang) {
   const pool = dauHC * num(L.goiHC);
   nhanGoi.forEach(n => res[n.id].goiHC = pool / nhanGoi.length);
   Object.values(res).forEach(o => {
-    // 2.12.17: mốc tối thiểu (chia theo công): lương cứng + hoa hồng + gội hoá chất chưa tới mốc thì bù lên; tiền ăn, phụ cấp, làm thêm cộng sau
+    // 2.12.18: mốc tối thiểu (chia theo công): lương cứng + hoa hồng + gội hoá chất + phụ cấp + làm thêm chưa tới mốc thì bù lên; chỉ tiền ăn cộng sau
     o.moc = num(o.Ln.toiThieu) / (congChuanThang(thang, o.n) || 28) * num(o.c.cong);
-    o.bu = Math.max(0, o.moc - (o.cung + o.hhTong + o.goiHC));
+    o.truocBu = o.cung + o.hhTong + o.goiHC + o.phucap + o.lamThem;
+    o.bu = Math.max(0, o.moc - o.truocBu);
     o.thuNhap = o.cung + o.hhTong + o.goiHC + o.bu + o.an + o.phucap + o.lamThem;
     o.chiPhi = o.thuNhap - o.diMuon - o.phat;           // salon phải trả cho tháng này
     o.conLai = o.chiPhi - o.ung - o.giu;                // còn phải đưa nhân viên
@@ -4085,7 +4086,7 @@ function renderLuong() {
       ${row('Lương cứng', o.cung, `${num(o.c.cong)} công × ${fmtK(Math.round(o.luongNgay * 10) / 10)}/ngày (lương tháng ÷ ${congChuanThang(t, o.n)} công chuẩn)`)}
       ${Object.keys(HH_LOAI).filter(k => o.dem[k]).map(k => { const r = L.hh[k] || {};
         return row('Hoa hồng ' + HH_LOAI[k].toLowerCase(), o.hh[k], `${o.dem[k]} lần · doanh số ${fmtK(Math.round(o.ds[k]))}`); }).join('')}
-      ${o.moc ? row('Bù lên mốc tối thiểu', o.bu, `mốc ${fmtK(num(o.Ln.toiThieu))}/tháng ÷ ${congChuanThang(t, o.n)} × ${num(o.c.cong)} công = ${fmtK(Math.round(o.moc))}; lương cứng + hoa hồng + gội HC = ${fmtK(Math.round(o.cung + o.hhTong + o.goiHC))}`) : ''}
+      ${o.moc ? row('Bù lên mốc tối thiểu', o.bu, `mốc ${fmtK(num(o.Ln.toiThieu))}/tháng ÷ ${congChuanThang(t, o.n)} × ${num(o.c.cong)} công = ${fmtK(Math.round(o.moc))}; lương cứng + hoa hồng + gội HC + phụ cấp + làm thêm = ${fmtK(Math.round(o.truocBu))}`) : ''}
       ${row('Thưởng gội hoá chất', o.goiHC, o.n.chiaGoiHC ? `${K.dauHC} đầu hoá chất lớn × ${L.goiHC}k ÷ ${K.nhanGoi.length || 1} người` : 'không nhận')}
       ${row('Tiền ăn', o.an, `${num(o.c.cong)} ngày × ${o.Ln.anNgay}k`)}
       ${row('Phụ cấp', o.phucap)}
@@ -5769,7 +5770,7 @@ function renderLuongRieng(nvL) {
     <label>Giờ làm</label>${o('gioNgay', 'giờ/ngày', 60)}
     <label>Phạt đi muộn</label>${o('phatMuon', 'k/phút')}
     <label>Tiền ăn</label>${o('anNgay', 'k/ngày công')}
-    <label>Mốc tối thiểu</label>${o('toiThieu', 'k/tháng (chia theo công; lương cứng + hoa hồng chưa tới thì bù lên)', 80)}
+    <label>Mốc tối thiểu</label>${o('toiThieu', 'k/tháng (chia theo công; chưa tới thì bù lên, tiền ăn cộng sau)', 80)}
     <label>Giữ lương</label>${o('giuThang', 'k/tháng (tự điền khi ô Giữ lương trong bảng công để trống)', 80)}
     <label>Làm thêm</label><div class="row">× <input type="number" data-ln="heSoLamThem" value="${r.heSoLamThem ?? ''}" class="${r.heSoLamThem !== undefined ? 'rieng' : ''}" placeholder="${L.heSoLamThem ?? 0}" style="width:60px"> lương giờ</div>
     </div>
