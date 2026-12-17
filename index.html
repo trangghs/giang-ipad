@@ -595,7 +595,7 @@ button.lk-giam{border:0;background:none;padding:2px 0;color:var(--brand);font-si
       </div>
       <div class="card" id="bg-card">
         <h3 id="bg-mo" title="Bấm để phóng to bảng giá">2. Bảng giá <span class="muted small gc" style="font-weight:400">– bấm vào số tiền để chọn, bấm lại để bỏ, bấm <b style="color:#2f7d4f">+</b> để thêm lần nữa</span> <span class="bg-nut">⛶ Phóng to</span></h3>
-        <div class="row" id="bg-link"><button type="button" class="sm" id="btn-bglink" title="Chép link trang bảng giá online để dán vào tin nhắn cho khách">🔗 Chép link bảng giá online</button><a class="sm muted" href="https://trangghs.github.io/giang-ipad/tinh-tien.html" target="_blank" rel="noopener">Mở xem ↗</a></div>
+        <div class="row" id="bg-link"><button type="button" class="sm" id="btn-kmanh" title="Chép ảnh chương trình ưu đãi tháng này để dán vào Zalo / Messenger gửi khách">🖼 Chép ảnh ưu đãi tháng</button><button type="button" class="sm" id="btn-bglink" title="Chép link trang bảng giá online để dán vào tin nhắn cho khách">🔗 Chép link bảng giá online</button><a class="sm muted" href="https://trangghs.github.io/giang-ipad/tinh-tien.html" target="_blank" rel="noopener">Mở xem ↗</a></div>
         <div class="bg-thanh" id="bg-thanh"></div>
         <div id="dv-picker"></div>
       </div>
@@ -2391,7 +2391,7 @@ return qrcode;
    Dữ liệu lưu trong trình duyệt (IndexedDB) trên máy quầy.
    Đơn vị tiền trong app: nghìn đồng (k).
    ========================================================= */
-const APP_VERSION = '2.12.19 (05/12/2026)';
+const APP_VERSION = '2.12.20 (17/12/2026)';
 // ---- iPad nhân viên: cùng file này, mở qua https (GitHub Pages) là chế độ iPad
 const IPAD = /^https?:$/.test(location.protocol);
 const FB_CFG = {apiKey: 'AIzaSyB-oRtfQQ4u0BmoRCxgjgIIfdAjh5fm2r8', authDomain: 'giang-hair.firebaseapp.com', projectId: 'giang-hair',
@@ -2875,7 +2875,9 @@ const hdStickerDung = () => { // sticker trừ vào bill này: sticker cũ khác
   return list;
 };
 const hdGiamSticker = () => { // sticker % tính trên tổng cuối, rồi trừ tiếp sticker tiền
-  if (HD.suaId) return Math.min(hdTruocSticker(), num(HD.suaGiamStk)); // đang sửa HĐ cũ: giữ nguyên phần sticker của HĐ gốc
+  if (HD.suaId) { // đang sửa HĐ cũ: giữ nguyên phần sticker của HĐ gốc; 2.12.20: cộng sticker vừa quay bổ sung nếu "trừ luôn"
+    const goc0 = Math.min(hdTruocSticker(), num(HD.suaGiamStk)), moi = HD.stkMoi && HD.stkMoiDungLuon && stickerById(HD.stkMoi); if (!moi) return goc0;
+    const con = hdTruocSticker() - goc0; return goc0 + Math.min(con, moi.kieu === 'pct' ? Math.round(con * Math.min(100, num(moi.giaTri)) / 100) : num(moi.giaTri)); }
   const base = hdTruocSticker(), ds = hdStickerDung();
   const pct = ds.filter(x => x.kieu === 'pct').reduce((a, x) => a + x.giaTri, 0), k = ds.filter(x => x.kieu !== 'pct').reduce((a, x) => a + x.giaTri, 0);
   return Math.min(base, Math.round(base * Math.min(100, pct) / 100) + k); };
@@ -3114,12 +3116,15 @@ function renderQuayIpad() { // nút quay trên điện thoại/iPad nhân viên
 }
 function renderSticker() {
   const box = $('#hd-sticker'), c = hdCustomer(), loai = S.settings.sticker || [];
-  if (HD.suaId) { const g = S.invoices.find(i => i.id === HD.suaId) || {};
-    box.innerHTML = g.giamSticker || g.stickerNhan || g.quay ? `<div class="quay-tat">🎟 Sticker / quay thưởng của hoá đơn gốc giữ nguyên${g.giamSticker ? ` (trừ ${fmtK(g.giamSticker)})` : ''}${g.stickerNhan ? ` · trúng ${esc(stkText(g.stickerNhan))}` : ''}</div>` : ''; return; }
-  const cho = (c?.stickers || []).filter(x => !x.dung);
+  const g0 = HD.suaId ? (S.invoices.find(i => i.id === HD.suaId) || {}) : null;
+  if (g0 && (g0.stickerNhan || g0.quay)) { const g = g0;
+    box.innerHTML = `<div class="quay-tat">🎟 Sticker / quay thưởng của hoá đơn gốc giữ nguyên${g.giamSticker ? ` (trừ ${fmtK(g.giamSticker)})` : ''}${g.stickerNhan ? ` · trúng ${esc(stkText(g.stickerNhan))}` : ''}</div>`; return; }
+  // 2.12.20: hoá đơn gốc chưa quay → khi sửa vẫn cho quay / bốc tay bổ sung (sticker đã dùng của HĐ gốc giữ nguyên)
+  const ghiGoc = g0 && g0.giamSticker ? `<div class="quay-tat" style="margin-bottom:6px">🎟 Sticker đã dùng ở hoá đơn gốc giữ nguyên (trừ ${fmtK(g0.giamSticker)})</div>` : '';
+  const cho = g0 ? [] : (c?.stickers || []).filter(x => !x.dung);
   const duocBoc = HD.lines.length && loai.length; // anh chủ tự quyết khách nào được quay
-  if (!cho.length && !duocBoc) { box.innerHTML = ''; HD.stkDung = []; HD.stkMoi = ''; return; }
-  box.innerHTML = `<div class="stk">
+  if (!cho.length && !duocBoc) { box.innerHTML = ghiGoc; HD.stkDung = []; HD.stkMoi = ''; return; }
+  box.innerHTML = ghiGoc + `<div class="stk">
     ${cho.length ? `<div><b>🎟 Sticker trên thẻ đang chờ dùng</b> <span class="muted small">(tích để trừ thẳng vào tổng bill)</span><br>
       ${cho.map(x => `<label><input type="checkbox" data-stkdung="${x.id}" ${HD.stkDung.includes(x.id) ? 'checked' : ''}> <b>${esc(stkText(x))}</b> <span class="muted small">(nhận ${dm(x.ngayNhan)})</span></label>`).join('')}</div>` : ''}
     ${duocBoc ? `<div class="boc" ${cho.length ? 'style="margin-top:8px"' : ''}><b>Bốc thăm</b>
@@ -3306,9 +3311,12 @@ async function thanhToan(print) {
     hapTangDung: 0, hapTangCong: 0, hapConLai: null, phTangDung: 0,
   };
   if (goc) { // giữ nguyên sticker / quay của HĐ gốc, ghi dấu đã sửa
-    Object.assign(inv, {stickerDung: goc.stickerDung || [], stickerNhan: goc.stickerNhan || null, quay: goc.quay || null, suaLan: (goc.suaLan || 0) + 1, suaLuc: now.getTime(),
+    const bocMoi = !(goc.stickerNhan || goc.quay) && inv.stickerNhan; // 2.12.20: quay / bốc bổ sung lúc sửa
+    Object.assign(inv, {stickerDung: [...(goc.stickerDung || []), ...(bocMoi ? inv.stickerDung.filter(x => x.id === 'moi') : [])], stickerNhan: bocMoi ? inv.stickerNhan : goc.stickerNhan || null,
+      quay: bocMoi ? inv.quay : goc.quay || null, suaLan: (goc.suaLan || 0) + 1, suaLuc: now.getTime(),
       suaTruoc: {tong: goc.tong, tt: goc.tt, lines: goc.lines.map(l => [l.ten, l.gia, (l.tho || []).join('+')])}});
-    inv.giamSticker = Math.min(Math.max(0, inv.lines.reduce((s, l) => s + l.gia, 0) - inv.giamThem), num(goc.giamSticker));
+    if (bocMoi) inv.bocKhiSua = true;
+    inv.giamSticker = bocMoi ? hdGiamSticker() : Math.min(Math.max(0, inv.lines.reduce((s, l) => s + l.gia, 0) - inv.giamThem), num(goc.giamSticker));
   }
   inv.tong = Math.max(0, inv.lines.reduce((s, l) => s + l.gia, 0) - inv.giamThem - inv.giamSticker);
   if (inv.tt === 'sodu' || (goc && goc.tt === 'sodu')) { // 2.12: trả bằng số dư app khách
@@ -3329,7 +3337,7 @@ async function thanhToan(print) {
     for (const r of S.reminders.filter(r => r.invoiceId === goc.id)) await DB.del('reminders', r.id);
     S.reminders = S.reminders.filter(r => r.invoiceId !== goc.id);
   }
-  if (!goc && inv.stickerNhan && !inv.stickerNhan.dungLuon && !phone) { toast('Cần SĐT khách để lưu sticker cho lần sau', true); return; }
+  if ((!goc || inv.bocKhiSua) && inv.stickerNhan && !inv.stickerNhan.dungLuon && !phone) { toast('Cần SĐT khách để lưu sticker cho lần sau', true); return; }
 
   const chemLines = inv.lines.filter(l => l.loai === 'hoachat' && l.tangHap);
   const newRems = [], changedRems = [];
@@ -3342,7 +3350,7 @@ async function thanhToan(print) {
     if (c.maThe) inv.maThe = c.maThe;
     c.stickers = c.stickers || [];
     if (!goc) inv.stickerDung.filter(x => x.id !== 'moi').forEach(x => { const s0 = c.stickers.find(y => y.id === x.id); if (s0) s0.dung = {ngay: date, hd: inv.id}; });
-    if (inv.stickerNhan && !goc) c.stickers.push({id: uid(), loai: inv.stickerNhan.loai, ten: inv.stickerNhan.ten, kieu: inv.stickerNhan.kieu, giaTri: inv.stickerNhan.giaTri, ngayNhan: date, hdNhan: inv.id,
+    if (inv.stickerNhan && (!goc || inv.bocKhiSua)) c.stickers.push({id: uid(), loai: inv.stickerNhan.loai, ten: inv.stickerNhan.ten, kieu: inv.stickerNhan.kieu, giaTri: inv.stickerNhan.giaTri, ngayNhan: date, hdNhan: inv.id,
       dung: inv.stickerNhan.dungLuon ? {ngay: date, hd: inv.id} : null});
     inv.stickerCon = c.stickers.filter(x => !x.dung).length;
     if (inv.soDuTru && !goc) { viGhi(c, {loai: 'tra', tien: -inv.soDuTru, hd: inv.id}); inv.soDuCon = c.soDu; }
@@ -3559,6 +3567,24 @@ function hoiNgayHen(r) {
   d.querySelector('#hen-ok').onclick = async () => { const v = d.querySelector('#hen-date').value; if (!v) return; d.close(); await setRemStatus(r, 'hen', v); };
 }
 const LINK_BANGGIA = 'https://trangghs.github.io/giang-ipad/tinh-tien.html'; // 2.12.8: link bảng giá online ở tab Thanh toán
+// 2.12.20: ảnh ưu đãi tháng (poster tổng) để trên trang iPad: km/<mã chương trình>.png (hoặc k.anh)
+const anhKmUrl = k => k.anh || (IPAD_URL + 'km/' + k.id + '.png');
+function anhPng(blob) { return blob.type === 'image/png' ? Promise.resolve(blob) : new Promise((res, rej) => { const i = new Image(), u = URL.createObjectURL(blob);
+  i.onload = () => { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/png'); };
+  i.onerror = () => rej(new Error('ảnh lỗi')); i.src = u; }); }
+function xemAnhKm(url, ten) { const d = dialog(`<h3 style="margin-top:0">${esc(ten)}</h3><div style="max-height:65vh;overflow:auto;text-align:center"><img src="${esc(url)}" alt="Ảnh ưu đãi" style="max-width:100%;width:380px"></div>
+  <p class="small muted">Không chép được thì giữ tay vào ảnh (điện thoại) hoặc bấm Lưu ảnh rồi gửi file.</p>
+  <div class="row" style="justify-content:flex-end;gap:8px"><button data-close>Đóng</button><a href="${esc(url)}" download target="_blank" rel="noopener"><button class="pri">⬇ Lưu ảnh</button></a></div>`);
+  d.querySelector('[data-close]').onclick = () => d.close(); }
+document.addEventListener('click', async e => { if (!e.target.closest('#btn-kmanh')) return;
+  const k = kmHienTai(); if (!k) { toast('Hôm nay chưa có chương trình ưu đãi nào đang chạy', true); return; }
+  const url = anhKmUrl(k) + '?v=' + Date.now();
+  const lay = fetch(url, {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }).then(anhPng);
+  try { if (!navigator.clipboard || !window.ClipboardItem) throw new Error('không hỗ trợ chép ảnh');
+    await Promise.race([navigator.clipboard.write([new ClipboardItem({'image/png': lay})]), new Promise((_, rej) => setTimeout(() => rej(new Error('chép quá lâu')), 8000))]);
+    toast('Đã chép ảnh ưu đãi – mở Zalo / Messenger và dán (Ctrl+V)'); }
+  catch (err) { nkGhi('km-anh', {loi: String(err.message || err)});
+    try { await lay; xemAnhKm(url, k.ten || 'Ưu đãi tháng'); } catch (e2) { toast('Chưa có ảnh ưu đãi cho chương trình "' + (k.ten || k.id) + '" trên mạng (hoặc máy mất mạng)', true); } } });
 document.addEventListener('click', async e => { if (!e.target.closest('#btn-bglink')) return;
   toast(await copyText(LINK_BANGGIA) ? 'Đã chép link bảng giá online – dán vào tin nhắn gửi khách' : 'Không chép được, bấm "Mở xem" rồi chép link trên trình duyệt'); });
 async function copyText(text) {
@@ -4039,8 +4065,11 @@ function phieuDong(o) {
   return {cong: cong.filter(x => R0(x[1])), tru: tru.filter(x => R0(x[1]))};
 }
 function veRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
-async function vePhieuLuong(o, thang) {
-  const {cong, tru} = phieuDong(o), [y, m] = thang.split('-'), W = 1080, P = 90, RH = 84;
+const phieuCon = P => P.cong.reduce((a, x) => a + num(x[1]), 0) - P.tru.reduce((a, x) => a + num(x[1]), 0);
+const phieuMacDinh = o => { const {cong, tru} = phieuDong(o); return {cong: cong.map(x => [x[0], Math.round(x[1])]), tru: tru.map(x => [x[0], Math.round(x[1])])}; };
+async function vePhieuLuong(o, thang, PL) {
+  const {cong, tru} = PL || phieuDong(o), [y, m] = thang.split('-'), W = 1080, P = 90, RH = 84;
+  const tongCong = cong.reduce((a, x) => a + num(x[1]), 0), conNhan = tongCong - tru.reduce((a, x) => a + num(x[1]), 0);
   const SANS = '"Segoe UI", Inter, Arial, sans-serif', SERIF = 'Lora, Georgia, "Times New Roman", serif';
   const nRow = cong.length + 1 + tru.length, cardH = nRow * RH + 32, H = 380 + 44 + cardH + 28 + 160 + 70;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
@@ -4059,23 +4088,49 @@ async function vePhieuLuong(o, thang) {
     c.fillText((kieu === 'tru' ? '−' : '') + fmtK(Math.round(v)), X2, my); c.textAlign = 'left';
     yy += RH; if (!cuoi) { c.fillStyle = '#eee6ec'; c.fillRect(X1, yy - 1, X2 - X1, 2); } };
   cong.forEach(x => dong(x[0], x[1]));
-  dong('Tổng thu nhập', o.thuNhap, 'tong', !tru.length);
+  dong('Tổng thu nhập', PL ? tongCong : o.thuNhap, 'tong', !tru.length);
   tru.forEach((x, i) => dong(x[0], x[1], 'tru', i === tru.length - 1));
   yy = 424 + cardH + 28; c.fillStyle = '#2b1d3a'; veRR(c, P, yy, W - 2 * P, 160, 28); c.fill();
   c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.font = `600 34px ${SANS}`; c.fillText('Còn nhận', X1, yy + 80);
-  c.fillStyle = '#f3b8c7'; c.font = `700 72px ${SERIF}`; c.textAlign = 'right'; c.fillText(fmtK(Math.round(o.conLai)), X2, yy + 84); c.textAlign = 'left';
+  c.fillStyle = '#f3b8c7'; c.font = `700 72px ${SERIF}`; c.textAlign = 'right'; c.fillText(fmtK(Math.round(PL ? conNhan : o.conLai)), X2, yy + 84); c.textAlign = 'left';
   return cv;
 }
-async function moPhieuLuong(nvId) {
+async function moPhieuLuong(nvId) { // 2.12.20: sửa số từng dòng / thêm dòng trước khi xuất; lưu theo tháng
   const t = curThang(), o = tinhLuong(t).res[nvId]; if (!o) return toast('Không tìm thấy nhân viên', true);
-  const cv = await vePhieuLuong(o, t), url = cv.toDataURL('image/png'), ten = `phieu-luong-${bodau(o.n.ten).replace(/\s+/g, '-')}-${t}.png`;
-  const d = dialog(`<h3 style="margin-top:0">Phiếu lương ${esc(o.n.ten)} · tháng ${+t.slice(5)}/${t.slice(0, 4)}</h3>
-    <div style="max-height:62vh;overflow:auto;text-align:center;background:#eee;border-radius:10px;padding:8px"><img src="${url}" alt="Phiếu lương" style="width:360px;max-width:100%"></div>
-    <div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px"><button data-close>Đóng</button><button data-chep>📋 Chép ảnh (dán vào Zalo)</button><button class="pri" data-luu>⬇ Lưu ảnh</button></div>`);
-  d.querySelector('[data-close]').onclick = () => d.close();
-  d.querySelector('[data-luu]').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = ten; document.body.appendChild(a); a.click(); a.remove(); toast('Đã lưu ' + ten + ' vào thư mục Tải xuống'); };
-  d.querySelector('[data-chep]').onclick = async () => { try { const b = await new Promise(r => cv.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({'image/png': b})]); toast('Đã chép ảnh, mở Zalo và dán (Ctrl+V)'); }
-    catch (e) { nkGhi('phieu-chep', {loi: e.message}); toast('Không chép được, bấm Lưu ảnh rồi gửi file', true); } };
+  const d = thangData(t); d.phieu = d.phieu || {};
+  let PL = d.phieu[nvId] ? JSON.parse(JSON.stringify(d.phieu[nvId])) : phieuMacDinh(o), cv = null, url = '';
+  const ten = `phieu-luong-${bodau(o.n.ten).replace(/\s+/g, '-')}-${t}.png`;
+  const dlg = dialog(`<h3 style="margin-top:0">Phiếu lương ${esc(o.n.ten)} · tháng ${+t.slice(5)}/${t.slice(0, 4)}</h3>
+    <div class="pl-wrap" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+      <div class="pl-sua" style="flex:1 1 380px;min-width:320px"></div>
+      <div style="flex:0 0 300px;text-align:center;background:#eee;border-radius:10px;padding:8px;max-height:64vh;overflow:auto"><img data-pl-anh alt="Phiếu lương" style="width:280px;max-width:100%"></div></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px;flex-wrap:wrap"><button data-pl-goc title="Bỏ các số đã chỉnh, lấy lại số đang tính trong bảng lương">↺ Lấy lại số từ bảng lương</button><span style="flex:1"></span>
+      <button data-close>Đóng</button><button data-chep>📋 Chép ảnh (dán vào Zalo)</button><button class="pri" data-luu>⬇ Lưu ảnh</button></div>`);
+  dlg.style.maxWidth = '820px';
+  const tong = () => PL.cong.reduce((a, x) => a + num(x[1]), 0), con = () => tong() - PL.tru.reduce((a, x) => a + num(x[1]), 0);
+  const hang = (nhom, x, i) => `<div class="row" style="gap:6px;margin-bottom:4px"><input data-pl="${nhom}" data-i="${i}" data-f="0" value="${esc(x[0])}" style="flex:1;min-width:0">
+    <input type="number" data-pl="${nhom}" data-i="${i}" data-f="1" value="${num(x[1])}" style="width:90px;text-align:right">k<button class="x" data-pl-xoa="${nhom}" data-i="${i}" title="Bỏ dòng này">×</button></div>`;
+  const veBang = () => { const g = dlg.querySelector('.pl-sua');
+    g.innerHTML = `${d.phieu[nvId] ? `<div class="small" style="color:#8a5a00;margin-bottom:6px">✎ Phiếu đang dùng số đã chỉnh (lưu ${new Date(d.phieu[nvId].luc || Date.now()).toLocaleString('vi-VN', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'})}). Bảng lương có thay đổi sau đó thì bấm ↺ để lấy lại.</div>` : '<div class="small muted" style="margin-bottom:6px">Sửa tên dòng hoặc số tiền nếu cần, ảnh bên phải tự cập nhật. Số đã sửa được lưu cho tháng này.</div>'}
+      <b>Khoản cộng</b>${PL.cong.map((x, i) => hang('cong', x, i)).join('')}<button class="sm ghost" data-pl-them="cong">+ Thêm dòng cộng (thưởng…)</button>
+      <div class="row" style="justify-content:space-between;margin:8px 0;font-weight:700"><span>Tổng thu nhập</span><span>${fmtK(tong())}</span></div>
+      <b>Khoản trừ</b>${PL.tru.map((x, i) => hang('tru', x, i)).join('') || '<div class="small muted">Không có</div>'}<button class="sm ghost" data-pl-them="tru">+ Thêm dòng trừ</button>
+      <div class="row" style="justify-content:space-between;margin-top:8px;font-size:18px;font-weight:700"><span>Còn nhận</span><span>${fmtK(con())}</span></div>`; };
+  const veAnh = async () => { cv = await vePhieuLuong(o, t, PL); url = cv.toDataURL('image/png'); dlg.querySelector('[data-pl-anh]').src = url; };
+  const luu = async () => { PL.luc = Date.now(); d.phieu[nvId] = JSON.parse(JSON.stringify(PL)); await saveThang(); autoBackup(); };
+  let hen; const capNhat = (bang) => { if (bang) veBang(); clearTimeout(hen); hen = setTimeout(veAnh, 250); };
+  veBang(); await veAnh();
+  dlg.addEventListener('input', e => { const x = e.target.closest('[data-pl]'); if (!x) return; const r = PL[x.dataset.pl][+x.dataset.i]; if (!r) return;
+    r[+x.dataset.f] = x.dataset.f === '1' ? (x.value === '' ? 0 : Math.round(num(x.value))) : x.value; capNhat(false); });
+  dlg.addEventListener('change', async e => { if (!e.target.closest('[data-pl]')) return; await luu(); veBang(); });
+  dlg.addEventListener('click', async e => { const x = e.target.closest('[data-pl-xoa],[data-pl-them],[data-pl-goc],[data-close],[data-luu],[data-chep]'); if (!x) return;
+    if (x.dataset.close !== undefined) { dlg.close(); renderLuong(); return; }
+    if (x.dataset.plXoa) { PL[x.dataset.plXoa].splice(+x.dataset.i, 1); await luu(); capNhat(true); return; }
+    if (x.dataset.plThem) { PL[x.dataset.plThem].push([x.dataset.plThem === 'cong' ? 'Thưởng' : 'Khoản trừ', 0]); await luu(); capNhat(true); return; }
+    if (x.dataset.plGoc !== undefined) { delete d.phieu[nvId]; await saveThang(); PL = phieuMacDinh(o); capNhat(true); toast('Đã lấy lại số từ bảng lương'); return; }
+    if (x.dataset.luu !== undefined) { await veAnh(); const a = document.createElement('a'); a.href = url; a.download = ten; document.body.appendChild(a); a.click(); a.remove(); toast('Đã lưu ' + ten + ' vào thư mục Tải xuống'); return; }
+    if (x.dataset.chep !== undefined) { try { await veAnh(); const b = await new Promise(r => cv.toBlob(r, 'image/png')); await navigator.clipboard.write([new ClipboardItem({'image/png': b})]); toast('Đã chép ảnh, mở Zalo và dán (Ctrl+V)'); }
+      catch (err) { nkGhi('phieu-chep', {loi: err.message}); toast('Không chép được, bấm Lưu ảnh rồi gửi file', true); } } });
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-phieu]'); if (b) moPhieuLuong(b.dataset.phieu); });
 
@@ -4131,7 +4186,7 @@ function renderLuong() {
   const K = tinhLuong(t), L = S.settings.luong;
   $('#l-bang').innerHTML = Object.values(K.res).map(o => {
     const row = (l, v, note, neg) => `<tr><td>${l}${note ? `<div class="muted small">${note}</div>` : ''}</td><td class="num">${v ? (neg ? '−' : '') + fmtK(Math.round(v * 10) / 10) : '–'}</td></tr>`;
-    return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(o.n.ten)}${coLuongRieng(o.n) ? ' <span class="tag" title="Có cách tính lương riêng">tính riêng</span>' : ''}</h3><button class="sm" data-phieu="${o.n.id}" title="Xuất phiếu lương dạng ảnh để gửi nhân viên">🧾 Phiếu lương</button></div><table>
+    return `<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(o.n.ten)}${coLuongRieng(o.n) ? ' <span class="tag" title="Có cách tính lương riêng">tính riêng</span>' : ''}</h3><button class="sm" data-phieu="${o.n.id}" title="Xuất phiếu lương dạng ảnh để gửi nhân viên (sửa được số trước khi xuất)">🧾 Phiếu lương${((thangData(t).phieu || {})[o.n.id]) ? ` <span class="tag">đã chỉnh: còn ${fmtK(phieuCon(thangData(t).phieu[o.n.id]))}</span>` : ''}</button></div><table>
       ${row('Lương cứng', o.cung, `${num(o.c.cong)} công × ${fmtK(Math.round(o.luongNgay * 10) / 10)}/ngày (lương tháng ÷ ${congChuanThang(t, o.n)} công chuẩn)`)}
       ${Object.keys(HH_LOAI).filter(k => o.dem[k]).map(k => { const r = L.hh[k] || {};
         return row('Hoa hồng ' + HH_LOAI[k].toLowerCase(), o.hh[k], `${o.dem[k]} lần · doanh số ${fmtK(Math.round(o.ds[k]))}`); }).join('')}
@@ -4162,9 +4217,9 @@ function renderLuong() {
 
 function exportLuong() {
   const t = curThang(), K = tinhLuong(t);
-  const head = ['Nhân viên', 'Ngày công', 'Lương tháng', 'Lương cứng', ...Object.keys(HH_LOAI).map(k => 'HH ' + HH_LOAI[k].toLowerCase()), 'Thưởng gội HC', 'Tiền ăn', 'Phụ cấp', 'Làm thêm', 'Tổng thu nhập', 'Trừ đi muộn', 'Phạt', 'Ứng', 'Giữ lương', 'Còn lại'];
+  const head = ['Nhân viên', 'Ngày công', 'Lương tháng', 'Lương cứng', ...Object.keys(HH_LOAI).map(k => 'HH ' + HH_LOAI[k].toLowerCase()), 'Thưởng gội HC', 'Tiền ăn', 'Phụ cấp', 'Làm thêm', 'Bù lên mốc', 'Tổng thu nhập', 'Trừ đi muộn', 'Phạt', 'Ứng', 'Giữ lương', 'Còn lại', 'Còn nhận theo phiếu đã chỉnh'];
   const r1 = x => Math.round(x * 10) / 10;
-  const rows = [head, ...Object.values(K.res).map(o => [o.n.ten, num(o.c.cong), num(o.n.luongThang), r1(o.cung), ...Object.keys(HH_LOAI).map(k => r1(o.hh[k] || 0)), r1(o.goiHC), r1(o.an), r1(o.phucap), r1(o.lamThem), r1(o.thuNhap), r1(o.diMuon), o.phat, o.ung, o.giu, r1(o.conLai)])];
+  const rows = [head, ...Object.values(K.res).map(o => [o.n.ten, num(o.c.cong), num(o.n.luongThang), r1(o.cung), ...Object.keys(HH_LOAI).map(k => r1(o.hh[k] || 0)), r1(o.goiHC), r1(o.an), r1(o.phucap), r1(o.lamThem), r1(o.bu || 0), r1(o.thuNhap), r1(o.diMuon), o.phat, o.ung, o.giu, r1(o.conLai), (thangData(t).phieu || {})[o.n.id] ? phieuCon(thangData(t).phieu[o.n.id]) : ''])];
   const ds = [['Nhân viên', ...Object.keys(HH_LOAI).map(k => 'Doanh số ' + HH_LOAI[k].toLowerCase()), 'Số lần']];
   Object.values(K.res).forEach(o => ds.push([o.n.ten, ...Object.keys(HH_LOAI).map(k => r1(o.ds[k] || 0)), Object.values(o.dem).reduce((a, b) => a + b, 0)]));
   const ll = [['Khoản', 'Số tiền (k)'], ['Doanh thu', K.doanhThu], ['Lương', r1(K.chi.luong)], ['Tiền nhà', K.chi.nha], ['Điện nước', K.chi.diennuoc], ['Hoá chất', r1(K.chi.hoachat)], ['Quảng cáo', K.chi.quangcao], ['Chi khác', K.chi.khac], ['Tổng chi', r1(K.tongChi)], ['Lãi / lỗ', r1(K.lai)]];
@@ -5352,6 +5407,30 @@ async function viTay(c) {
   await DB.put('customers', c); autoBackup(); dayKhachApp(); renderKhachDetail(c.phone);
   toast(`Đã ghi · số dư ${c.ten}: ${fmtD(c.soDu)}`);
 }
+// 2.12.20: tạo thẻ hàng loạt cho mọi khách đã có tên + SĐT mà chưa có thẻ online (khách cũ trước, số thẻ tiếp theo từ 201)
+const khachChuaThe = () => [...S.customers.values()].filter(c => c && c.ten && normPhone(c.phone).length >= 10 && !(c.app && c.app.t))
+  .sort((a, b) => String(a.taoLuc || '').localeCompare(String(b.taoLuc || '')) || String(a.phone).localeCompare(String(b.phone)));
+const TH = {chay: false, dung: false, xong: 0, loi: 0, tong: 0};
+function theHangHtml() { const n = khachChuaThe().length;
+  return `<div class="the-hang" style="margin-top:14px;padding:10px 12px;border:1px dashed #c9a45c;border-radius:10px;background:#fffaf0">
+    <b>Tạo thẻ cho khách cũ</b> <span class="small muted">· ${n ? `${n} khách có tên + SĐT chưa có thẻ` : 'mọi khách có SĐT đều đã có thẻ'}</span>
+    ${TH.chay ? `<div class="small" id="th-tien">Đang tạo ${TH.xong + TH.loi}/${TH.tong}… (${TH.xong} xong${TH.loi ? `, ${TH.loi} lỗi` : ''})</div><button class="sm" data-th-dung>Dừng</button>`
+      : n ? `<div class="small muted" style="margin:4px 0 6px">Mỗi khách được 1 số thẻ (khách đã có mã thẻ cũ giữ nguyên) và trang thẻ riêng, PIN = 4 số cuối SĐT. Chỉ đưa lên mạng mã thẻ + quà tặng, không đưa tên / SĐT. Máy cần có mạng và đăng nhập tài khoản chủ.</div><button class="sm pri" data-th-tao>💳 Tạo thẻ cho ${n} khách</button>` : ''}
+    ${!TH.chay && TH.tong ? `<div class="small" style="margin-top:4px">Lần chạy gần nhất: ${TH.xong} thẻ mới${TH.loi ? `, ${TH.loi} khách chưa tạo được (máy tự thử lại sau)` : ''}.</div>` : ''}</div>`; }
+async function taoTheHang() {
+  if (TH.chay) return; if (!laChu() || !Cloud.db || !navigator.onLine) { toast('Máy quầy cần có mạng và đăng nhập tài khoản chủ (tab Tài khoản & iPad)', true); return; }
+  const ds = khachChuaThe(); if (!ds.length) return;
+  if (!await confirmBox(`Tạo thẻ thành viên cho <b>${ds.length}</b> khách cũ có SĐT?<br><span class="muted small">Chạy khoảng ${Math.max(1, Math.round(ds.length / 60))} phút. Để máy chạy, không tắt app. Bấm Dừng được giữa chừng.</span>`, 'Tạo thẻ')) return;
+  if (!await xinPin('Tạo thẻ thành viên cho tất cả khách có SĐT')) return;
+  Object.assign(TH, {chay: true, dung: false, xong: 0, loi: 0, tong: ds.length}); renderCdApp(); let loiLienTiep = 0;
+  for (const c of ds) { if (TH.dung) break;
+    let ok = false; try { ok = await taoAppKhach(c, true); } catch (e) { nkGhi('the-hang-loi', {msg: String(e.message || e)}); }
+    if (ok) { TH.xong++; loiLienTiep = 0; } else { TH.loi++; loiLienTiep++; }
+    const tg = $('#th-tien'); if (tg) tg.textContent = `Đang tạo ${TH.xong + TH.loi}/${TH.tong}… (${TH.xong} xong${TH.loi ? `, ${TH.loi} lỗi` : ''})`;
+    if (loiLienTiep >= 5) { toast('Lỗi 5 khách liên tiếp, em dừng lại. Kiểm tra mạng / đăng nhập rồi bấm lại.', true); break; } }
+  TH.chay = false; nkGhi('the-hang', {xong: TH.xong, loi: TH.loi, tong: TH.tong}); autoBackup(); renderCdApp(); try { renderKhachList(); } catch (e) {}
+  toast(`Đã tạo ${TH.xong} thẻ${TH.loi ? `, ${TH.loi} khách chưa tạo được` : ''}`); }
+document.addEventListener('click', e => { if (e.target.closest('[data-th-tao]')) taoTheHang(); if (e.target.closest('[data-th-dung]')) { TH.dung = true; toast('Đang dừng sau khách hiện tại…'); } });
 function renderCdApp() {
   const box = $('#cd-app'); if (!box) return; const k = S.settings.khachApp || {bat: true, muc: []};
   box.innerHTML = `<h3>💳 Thẻ online (số dư &amp; quà tặng)</h3>
@@ -5362,6 +5441,7 @@ function renderCdApp() {
       <input type="number" min="0" data-kamuc="${i}" data-kaf="thuong" value="${num(m.thuong)}" style="width:80px">k <span class="muted small">${num(m.tien) ? Math.round(num(m.thuong) * 1000 / num(m.tien)) / 10 + '%' : ''}</span>
       <button class="x" data-kamuc-xoa="${i}" title="Bỏ mức này">×</button></div>`).join('')}
     <button class="sm" data-kamuc-them>+ Thêm mức</button>
+    ${theHangHtml()}
     <p class="small muted gc" style="margin-top:10px">Tài khoản nhận tiền: lấy ở mục In bill (${esc(S.settings.inbill.tenNH || '')} ${esc(S.settings.inbill.stk || '')}). Hấp tặng giữ tối đa: ở mục Nhắc hấp.</p>`;
 }
 document.addEventListener('change', async e => { const t = e.target.closest('#cd-app [data-kamuc]'); if (!t) return;
