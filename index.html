@@ -690,6 +690,7 @@ button.lk-giam{border:0;background:none;padding:2px 0;color:var(--brand);font-si
       <span class="muted small" style="margin-left:8px">Từ</span><input type="date" id="hd-from">
       <span class="muted small">đến</span><input type="date" id="hd-to">
       <span class="grow"></span>
+      <button data-tk-giai title="Thống kê quay thưởng / sticker">📊 Giải thưởng</button>
       <button id="btn-xlsx">Xuất Excel</button>
     </div>
   </div>
@@ -2391,7 +2392,7 @@ return qrcode;
    Dữ liệu lưu trong trình duyệt (IndexedDB) trên máy quầy.
    Đơn vị tiền trong app: nghìn đồng (k).
    ========================================================= */
-const APP_VERSION = '2.12.20 (17/12/2026)';
+const APP_VERSION = '2.12.21 (27/12/2026)';
 // ---- iPad nhân viên: cùng file này, mở qua https (GitHub Pages) là chế độ iPad
 const IPAD = /^https?:$/.test(location.protocol);
 const FB_CFG = {apiKey: 'AIzaSyB-oRtfQQ4u0BmoRCxgjgIIfdAjh5fm2r8', authDomain: 'giang-hair.firebaseapp.com', projectId: 'giang-hair',
@@ -3908,7 +3909,7 @@ function renderCaiDat() {
     ${(st.sticker || []).map(x => `<div class="row" style="margin-bottom:6px"><input data-stkloai="${x.id}" data-stkf="ten" value="${esc(x.ten)}" placeholder="Tên (VD: Ruby)" style="width:140px"> giảm <input type="number" data-stkloai="${x.id}" data-stkf="giaTri" value="${x.giaTri}" style="width:80px;text-align:right"> tỷ lệ trúng <input type="number" data-stkloai="${x.id}" data-stkf="tyle" value="${tyleStk(x)}" style="width:64px;text-align:right">% <select data-stkloai="${x.id}" data-stkf="kieu"><option value="k" ${x.kieu !== 'pct' ? 'selected' : ''}>k (tiền)</option><option value="pct" ${x.kieu === 'pct' ? 'selected' : ''}>% bill</option></select> <button class="x" data-stkloai-xoa="${x.id}" title="Xoá">×</button></div>`).join('')}
     <p class="small muted">Tổng tỷ lệ: <b>${(st.sticker || []).reduce((a, x) => a + tyleStk(x), 0)}%</b> (app tự chia lại nếu khác 100). Vòng quay luôn ra 1 giải, mỗi hoá đơn quay 1 lần.
       Trung bình mỗi lượt quay với bill 1 triệu ≈ <b>${fmtK(Math.round((st.sticker || []).reduce((a, x) => a + tyleStk(x) * (x.kieu === 'pct' ? num(x.giaTri) * 10 : num(x.giaTri)), 0) / Math.max(1, (st.sticker || []).reduce((a, x) => a + tyleStk(x), 0))))}</b> tiền giảm.</p>
-    <button class="sm" data-cd="addstk">+ Thêm loại sticker</button>`;
+    <button class="sm" data-cd="addstk">+ Thêm loại sticker</button> <button class="sm pri" data-tk-giai>📊 Thống kê giải thưởng</button>`;
 
 
   $('#cd-nhac').innerHTML = `<h3>Nhắc hấp</h3><div class="form-grid">
@@ -4055,6 +4056,55 @@ function tinhLuong(thang) {
   const tongChi = Object.values(chi).reduce((a, b) => a + b, 0);
   return {res, dauHC, pool, nhanGoi, inv, doanhThu, chi, tongChi, lai: doanhThu - tongChi};
 }
+
+/* ---------- 2.12.21: Thống kê giải thưởng (quay / bốc thăm sticker) ---------- */
+function tkGiai(ky) { // ky = 'YYYY-MM' hoặc 'all'
+  const trong = d => ky === 'all' || String(d || '').startsWith(ky), loai = S.settings.sticker || [];
+  const nhom = {}, G = k => nhom[k] || (nhom[k] = {phat: 0, quay: 0, tay: 0, luon: 0, tang: 0, dung: 0, tien: 0, cho: 0});
+  const theoTen = {}; loai.forEach(x => theoTen[stkText(x)] = x.id);
+  const khoa = x => x.loai || theoTen[stkText(x)] || ('ten:' + stkText(x));
+  const stkCu = {}; S.customers.forEach(c => (c.stickers || []).forEach(x => { stkCu[x.id] = x;
+    if (!x.dung) G(khoa(x)).cho++;
+    if (!x.hdNhan && trong(x.ngayNhan)) G(khoa(x)).tang++; }));
+  const inv = S.invoices.filter(i => trong(i.date)); let coQuay = 0, coBoc = 0, tienGiam = 0, doanhThu = 0;
+  inv.forEach(i => { doanhThu += num(i.tong);
+    if (i.stickerNhan) { const g = G(khoa(i.stickerNhan)); g.phat++; coBoc++; if (i.quay) { g.quay++; coQuay++; } else g.tay++; if (i.stickerNhan.dungLuon) g.luon++; }
+    const ds = i.stickerDung || [], giam = num(i.giamSticker); tienGiam += giam; if (!ds.length) return;
+    // chia tiền giảm của hoá đơn cho từng sticker: loại "k" lấy đúng mệnh giá, phần còn lại chia đều cho loại "%"
+    let con = giam; const pct = ds.filter(x => x.kieu === 'pct');
+    ds.forEach(x => { const k = x.id === 'moi' && i.stickerNhan ? khoa(i.stickerNhan) : khoa(stkCu[x.id] || x); const g = G(k); g.dung++;
+      if (x.kieu !== 'pct') { const v = Math.min(con, num(x.giaTri)); g.tien += v; con -= v; } });
+    pct.forEach(x => { const k = x.id === 'moi' && i.stickerNhan ? khoa(i.stickerNhan) : khoa(stkCu[x.id] || x); G(k).tien += con / pct.length; }); });
+  const tongTyle = loai.reduce((a, x) => a + tyleStk(x), 0) || 1;
+  const hang = Object.entries(nhom).map(([k, g]) => { const x = loai.find(y => y.id === k);
+    return {k, ten: x ? stkText(x) : k.replace(/^ten:/, ''), ...g, tyleCai: x ? tyleStk(x) / tongTyle * 100 : null, tyleThat: coQuay ? g.quay / coQuay * 100 : null, thuTu: x ? loai.indexOf(x) : 99}; })
+    .sort((a, b) => a.thuTu - b.thuTu || b.phat - a.phat);
+  return {ky, soHD: inv.length, coBoc, coQuay, tienGiam, doanhThu, hang};
+}
+function moTkGiai(ky0) {
+  const thang = [...new Set(S.invoices.filter(i => i.stickerNhan || num(i.giamSticker)).map(i => i.date.slice(0, 7)))].sort().reverse();
+  const nay = today().slice(0, 7); if (!thang.includes(nay)) thang.unshift(nay);
+  let ky = ky0 || nay;
+  const d = dialog(`<h3 style="margin-top:0">📊 Thống kê giải thưởng</h3>
+    <div class="row" style="gap:8px;margin-bottom:10px"><label>Thời gian</label><select data-tk-ky>${thang.map(t => `<option value="${t}">Tháng ${+t.slice(5)}/${t.slice(0, 4)}</option>`).join('')}<option value="all">Từ trước đến nay</option></select></div>
+    <div data-tk-nd></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button data-close>Đóng</button></div>`);
+  d.style.maxWidth = '96vw'; d.style.width = '1080px';
+  const ve = () => { const T = tkGiai(ky), f = v => fmtK(Math.round(v)), pc = v => v == null ? '–' : (Math.round(v * 10) / 10) + '%';
+    const tong = T.hang.reduce((a, h) => ({phat: a.phat + h.phat, quay: a.quay + h.quay, tay: a.tay + h.tay, luon: a.luon + h.luon, tang: a.tang + h.tang, dung: a.dung + h.dung, tien: a.tien + h.tien, cho: a.cho + h.cho}), {phat: 0, quay: 0, tay: 0, luon: 0, tang: 0, dung: 0, tien: 0, cho: 0});
+    d.querySelector('[data-tk-nd]').innerHTML = `<div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        ${[['Hoá đơn có giải', `${T.coBoc} / ${T.soHD}`, T.soHD ? Math.round(T.coBoc / T.soHD * 100) + '% hoá đơn' : ''], ['Lượt quay vòng', T.coQuay, `bốc tay ${T.coBoc - T.coQuay}`],
+           ['Tiền đã giảm bằng sticker', f(T.tienGiam), T.doanhThu ? (Math.round(T.tienGiam / (T.doanhThu + T.tienGiam) * 1000) / 10) + '% doanh thu' : ''], ['Sticker đang chờ dùng', tong.cho, 'trên thẻ khách, tính đến hôm nay']]
+          .map(([a, b, c]) => `<div style="flex:1 1 170px;border:1px solid #eadfd6;border-radius:10px;padding:10px 12px;background:#fff"><div class="small muted">${a}</div><div style="font-size:22px;font-weight:700">${b}</div><div class="small muted">${c}</div></div>`).join('')}</div>
+      ${T.hang.length ? `<div style="overflow:auto"><table><tr><th>Giải</th><th class="num">Trúng</th><th class="num">Quay vòng</th><th class="num">Bốc tay</th><th class="num">Trừ luôn</th><th class="num">Tặng tay</th><th class="num">Đã dùng</th><th class="num">Tiền đã giảm</th><th class="num">Đang chờ</th><th class="num" title="Tỷ lệ cài đặt so với tỷ lệ ra thật trong các lượt quay vòng" style="white-space:nowrap">Tỷ lệ cài / thật</th></tr>
+        ${T.hang.map(h => `<tr><td style="white-space:nowrap"><b>${esc(h.ten)}</b></td><td class="num">${h.phat}</td><td class="num">${h.quay}</td><td class="num">${h.tay}</td><td class="num">${h.luon}</td><td class="num">${h.tang || ''}</td><td class="num">${h.dung}</td><td class="num">${f(h.tien)}</td><td class="num">${h.cho}</td><td class="num">${pc(h.tyleCai)} / ${pc(h.tyleThat)}</td></tr>`).join('')}
+        <tr style="font-weight:700"><td>Tổng</td><td class="num">${tong.phat}</td><td class="num">${tong.quay}</td><td class="num">${tong.tay}</td><td class="num">${tong.luon}</td><td class="num">${tong.tang || ''}</td><td class="num">${tong.dung}</td><td class="num">${f(tong.tien)}</td><td class="num">${tong.cho}</td><td></td></tr></table></div>
+        <p class="small muted">Trúng = số hoá đơn trúng giải trong kỳ (quay vòng + bốc tay). Đã dùng / Tiền đã giảm = sticker được trừ vào hoá đơn trong kỳ (kể cả sticker trúng từ trước). Đang chờ = sticker còn trên thẻ khách hôm nay, không theo kỳ.</p>`
+        : '<p class="muted">Kỳ này chưa có giải nào.</p>'}`; };
+  d.querySelector('[data-tk-ky]').value = ky; ve();
+  d.querySelector('[data-tk-ky]').onchange = e => { ky = e.target.value; ve(); };
+  d.querySelector('[data-close]').onclick = () => d.close();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-tk-giai]')) moTkGiai(); });
 
 /* ---------- 2.12.19: Phiếu lương (ảnh PNG gửi nhân viên, không có chú thích) ---------- */
 function phieuDong(o) {
